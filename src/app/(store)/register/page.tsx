@@ -2,16 +2,36 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useToast } from "@/components/ui/ToastProvider";
+import { mapAuthError, signUpCustomer } from "@/lib/firebase/auth";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 export default function RegisterPage() {
   const router = useRouter();
   const { showToast } = useToast();
+  const { refreshProfile } = useAuth();
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    showToast("Account created! +250 Club Points unlocked");
-    router.push("/account");
+    setError(null);
+    setSubmitting(true);
+    try {
+      await signUpCustomer({ name, email, phone, password });
+      await refreshProfile();
+      showToast("Account created! +250 Club Points unlocked");
+      router.push("/account");
+    } catch (err) {
+      setError(mapAuthError(err));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -26,10 +46,18 @@ export default function RegisterPage() {
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          {error && (
+            <div className="border border-[#ef4444]/60 bg-[#ef4444]/10 p-3 font-mono text-[11px] text-[#ef4444]">
+              {error}
+            </div>
+          )}
+
           <div>
             <label className="font-mono text-[10px] text-neutral-400">FULL NAME *</label>
             <input
               required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               placeholder="Rohan Mehta"
               className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3.5 py-2.5 text-sm focus:border-[#d6ff00] focus:outline-none"
             />
@@ -38,6 +66,8 @@ export default function RegisterPage() {
             <label className="font-mono text-[10px] text-neutral-400">MOBILE (+91) *</label>
             <input
               required
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
               placeholder="9820144120"
               className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3.5 py-2.5 font-mono text-sm focus:border-[#d6ff00] focus:outline-none"
             />
@@ -47,6 +77,8 @@ export default function RegisterPage() {
             <input
               required
               type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="rohan@example.in"
               className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3.5 py-2.5 font-mono text-sm focus:border-[#d6ff00] focus:outline-none"
             />
@@ -57,15 +89,18 @@ export default function RegisterPage() {
               required
               type="password"
               minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               placeholder="Minimum 6 characters"
               className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3.5 py-2.5 font-mono text-sm focus:border-[#d6ff00] focus:outline-none"
             />
           </div>
           <button
             type="submit"
-            className="w-full bg-[#d6ff00] py-3 font-mono text-xs font-bold tracking-wider text-[#101010] hover:bg-[#c5eb00]"
+            disabled={submitting}
+            className="w-full bg-[#d6ff00] py-3 font-mono text-xs font-bold tracking-wider text-[#101010] hover:bg-[#c5eb00] disabled:opacity-60"
           >
-            CREATE ACCOUNT &amp; JOIN →
+            {submitting ? "CREATING ACCOUNT..." : "CREATE ACCOUNT & JOIN →"}
           </button>
         </form>
 

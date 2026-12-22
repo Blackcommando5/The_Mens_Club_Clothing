@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useCartStore } from "@/store/cart-store";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { CartDrawer } from "@/components/store/CartDrawer";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +39,7 @@ export function StoreHeader() {
 
   const items = useCartStore((s) => s.items);
   const wishlistSlugs = useCartStore((s) => s.wishlistSlugs);
+  const { user } = useAuth();
 
   useEffect(() => {
     setMounted(true);
@@ -111,11 +113,14 @@ export function StoreHeader() {
             </button>
 
             <Link
-              href="/account"
-              aria-label="Account"
-              className="hidden h-10 w-10 items-center justify-center border border-[#2e2e2e] bg-[#191919] text-white transition hover:border-[#d6ff00] hover:text-[#d6ff00] sm:flex"
+              href={mounted && user ? "/account" : "/login"}
+              aria-label={mounted && user ? "Account" : "Sign in"}
+              className="relative hidden h-10 w-10 items-center justify-center border border-[#2e2e2e] bg-[#191919] text-white transition hover:border-[#d6ff00] hover:text-[#d6ff00] sm:flex"
             >
               <User className="h-4 w-4" />
+              {mounted && user && (
+                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#d6ff00]" />
+              )}
             </Link>
 
             <Link

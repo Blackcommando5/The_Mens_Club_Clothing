@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { DEMO_ORDERS } from "@/lib/catalog-data";
 import { cn, formatInr, INDIAN_STATES } from "@/lib/utils";
 import { useToast } from "@/components/ui/ToastProvider";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 const TABS = [
   "OVERVIEW & PROFILE",
@@ -16,8 +18,16 @@ const TABS = [
 ] as const;
 
 export default function AccountPage() {
+  const router = useRouter();
   const { showToast } = useToast();
+  const { user, profile, loading, logout } = useAuth();
   const [tab, setTab] = useState<(typeof TABS)[number]>("OVERVIEW & PROFILE");
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.replace("/login");
+    }
+  }, [loading, user, router]);
   const [addrModalOpen, setAddrModalOpen] = useState(false);
   const [exchangeModalOpen, setExchangeModalOpen] = useState(false);
   const [addresses, setAddresses] = useState([
@@ -54,16 +64,35 @@ export default function AccountPage() {
     showToast("New Indian delivery address saved");
   }
 
+  if (loading || !user) {
+    return (
+      <div className="mx-auto flex min-h-[60vh] max-w-[1440px] items-center justify-center px-4">
+        <div className="font-mono text-xs tracking-widest text-[#d6ff00]">
+          LOADING MEMBER PROFILE...
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-10 lg:px-8 lg:py-12">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[260px_1fr]">
         {/* Sidebar */}
         <aside className="border border-[#2e2e2e] bg-[#191919] p-5">
           <p className="font-mono text-[10px] font-bold tracking-widest text-[#d6ff00]">
-            BLACK TIER MEMBER
+            {(profile?.tier ?? "MEMBER").replace("_", " ")}
           </p>
-          <h1 className="mt-1 font-display text-3xl font-bold">ROHAN MEHTA</h1>
-          <p className="font-mono text-xs text-neutral-400">rohan.mehta@example.in</p>
+          <h1 className="mt-1 font-display text-3xl font-bold">
+            {profile?.name || "CLUB MEMBER"}
+          </h1>
+          <p className="font-mono text-xs text-neutral-400">
+            {profile?.email || user.email}
+          </p>
+          {profile?.phone && (
+            <p className="mt-0.5 font-mono text-[11px] text-neutral-500">
+              {profile.phone}
+            </p>
+          )}
 
           <nav className="no-scrollbar mt-6 flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
             {TABS.map((t) => (
@@ -90,12 +119,17 @@ export default function AccountPage() {
             >
               OPEN WISHLIST
             </Link>
-            <Link
-              href="/login"
-              className="block border border-[#2e2e2e] bg-[#101010] px-3 py-2 text-center font-mono text-[11px] text-neutral-400 hover:text-white"
+            <button
+              type="button"
+              onClick={async () => {
+                await logout();
+                showToast("Signed out cleanly");
+                router.push("/");
+              }}
+              className="block w-full border border-[#2e2e2e] bg-[#101010] px-3 py-2 text-center font-mono text-[11px] text-neutral-400 hover:border-[#ef4444] hover:text-[#ef4444]"
             >
               SIGN OUT
-            </Link>
+            </button>
           </div>
         </aside>
 
@@ -104,7 +138,7 @@ export default function AccountPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {[
               { label: "ACTIVE ORDERS", value: "2", accent: true },
-              { label: "CLUB POINTS", value: "2,450" },
+              { label: "CLUB POINTS", value: String(profile?.clubPoints ?? 0) },
               { label: "EASY SIZE EXCHANGE", value: "7 DAYS" },
             ].map((k) => (
               <div key={k.label} className="border border-[#2e2e2e] bg-[#191919] p-5">

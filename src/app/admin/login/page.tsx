@@ -1,19 +1,53 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { useToast } from "@/components/ui/ToastProvider";
+import {
+  isStaffRole,
+  mapAuthError,
+  signInWithEmail,
+  signOutUser,
+} from "@/lib/firebase/auth";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const { showToast } = useToast();
-  const [role, setRole] = useState("SUPER_ADMIN");
+  const { user, isStaff, loading, refreshProfile } = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleLogin(e: React.FormEvent) {
+  useEffect(() => {
+    if (!loading && user && isStaff) {
+      router.replace("/admin");
+    }
+  }, [loading, user, isStaff, router]);
+
+  async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
-    showToast(`Signed in to Admin (${role})`);
-    router.push("/admin");
+    setError(null);
+    setSubmitting(true);
+    try {
+      const { user: signedInUser, profile } = await signInWithEmail(email, password);
+      if (!isStaffRole(profile.role)) {
+        await signOutUser();
+        setError(
+          `Access denied: role "${profile.role}" cannot enter Admin. In Firestore → users/${signedInUser.uid}, set role: "SUPER_ADMIN".`
+        );
+        return;
+      }
+      await refreshProfile();
+      showToast(`Signed in as ${profile.name} (${profile.role})`);
+      router.replace("/admin");
+    } catch (err) {
+      setError(mapAuthError(err));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -28,16 +62,24 @@ export default function AdminLoginPage() {
         </div>
         <h1 className="mt-4 font-display text-3xl font-bold">STAFF SIGN IN</h1>
         <p className="mt-1 flex items-center gap-1.5 font-mono text-[11px] text-neutral-400">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#d6ff00]" /> ROLE-PROTECTED CONSOLE
+          <ShieldCheck className="h-3.5 w-3.5 text-[#d6ff00]" /> FIREBASE AUTH // RBAC PROTECTED
         </p>
 
         <form onSubmit={handleLogin} className="mt-6 space-y-4">
+          {error && (
+            <div className="border border-[#ef4444]/60 bg-[#ef4444]/10 p-3 font-mono text-[11px] text-[#ef4444]">
+              {error}
+            </div>
+          )}
+
           <div>
             <label className="font-mono text-[10px] text-neutral-400">WORK EMAIL</label>
             <input
               required
               type="email"
-              defaultValue="admin@themensclub.in"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="admin@themensclub.in"
               className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3.5 py-2.5 font-mono text-sm focus:border-[#d6ff00] focus:outline-none"
             />
           </div>
@@ -46,31 +88,18 @@ export default function AdminLoginPage() {
             <input
               required
               type="password"
-              defaultValue="Admin@2026!"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
               className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3.5 py-2.5 font-mono text-sm focus:border-[#d6ff00] focus:outline-none"
             />
           </div>
-          <div>
-            <label className="font-mono text-[10px] text-neutral-400">
-              DEMO ROLE PREVIEW
-            </label>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2.5 font-mono text-xs"
-            >
-              <option value="SUPER_ADMIN">SUPER_ADMIN (Full Access)</option>
-              <option value="MERCHANDISER">MERCHANDISER (Catalog &amp; CMS)</option>
-              <option value="WAREHOUSE">WAREHOUSE (Fulfillment &amp; Stock)</option>
-              <option value="SUPPORT">SUPPORT (Tickets &amp; Exchanges)</option>
-              <option value="ANALYST">ANALYST (Read-Only Reports)</option>
-            </select>
-          </div>
           <button
             type="submit"
-            className="w-full bg-[#d6ff00] py-3 font-mono text-xs font-bold tracking-wider text-[#101010] hover:bg-[#c5eb00]"
+            disabled={submitting}
+            className="w-full bg-[#d6ff00] py-3 font-mono text-xs font-bold tracking-wider text-[#101010] hover:bg-[#c5eb00] disabled:opacity-60"
           >
-            ENTER ADMIN CONSOLE →
+            {submitting ? "VERIFYING..." : "ENTER ADMIN CONSOLE →"}
           </button>
         </form>
       </div>

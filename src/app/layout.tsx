@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Oswald } from "next/font/google";
 import { ToastProvider } from "@/components/ui/ToastProvider";
+import { AuthProvider } from "@/components/auth/AuthProvider";
 import { FirebaseAnalytics } from "@/components/analytics/FirebaseAnalytics";
 import "./globals.css";
 
@@ -40,7 +41,9 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-[#101010] font-sans text-white antialiased selection:bg-[#d6ff00] selection:text-[#101010]">
         <FirebaseAnalytics />
-        <ToastProvider>{children}</ToastProvider>
+        <AuthProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </AuthProvider>
       </body>
     </html>
   );

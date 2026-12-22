@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { useAuth } from "@/components/auth/AuthProvider";
 import {
   BarChart3,
   Headphones,
@@ -35,11 +36,22 @@ const ADMIN_NAV = [
 
 function AdminSidebarInner() {
   const pathname = usePathname();
+  const router = useRouter();
   const searchParams = useSearchParams();
+  const { profile, logout } = useAuth();
   const currentTab = searchParams.get("tab");
   const [open, setOpen] = useState(false);
 
   if (pathname === "/admin/login") return null;
+
+  const displayName = profile?.name || "Admin Staff";
+  const initials = displayName
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+  const roleLabel = (profile?.role || "STAFF").replace("_", " ");
 
   const navContent = (
     <div className="flex h-full flex-col justify-between bg-[#191919]">
@@ -103,19 +115,23 @@ function AdminSidebarInner() {
         >
           <Store className="h-3.5 w-3.5" /> VIEW STOREFRONT
         </Link>
-        <Link
-          href="/admin/login"
-          className="block text-center font-mono text-[10px] text-neutral-500 hover:text-[#d6ff00]"
+        <button
+          type="button"
+          onClick={async () => {
+            await logout();
+            router.replace("/admin/login");
+          }}
+          className="block w-full text-center font-mono text-[10px] text-neutral-500 hover:text-[#ef4444]"
         >
-          SWITCH ACCOUNT / LOGOUT
-        </Link>
+          SIGN OUT
+        </button>
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center bg-[#d6ff00] font-mono text-xs font-bold text-[#101010]">
-            AM
+            {initials}
           </div>
-          <div>
-            <div className="text-xs font-semibold text-white">Alex Mercer</div>
-            <div className="font-mono text-[10px] text-[#d6ff00]">SUPER ADMIN</div>
+          <div className="min-w-0">
+            <div className="truncate text-xs font-semibold text-white">{displayName}</div>
+            <div className="font-mono text-[10px] text-[#d6ff00]">{roleLabel}</div>
           </div>
         </div>
       </div>
