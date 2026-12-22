@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Download } from "lucide-react";
+import { downloadCsv } from "@/lib/export-csv";
 import {
   CATEGORIES,
   getTotalStock,
@@ -135,9 +136,29 @@ export default function AdminProductsPage() {
                 ))}
               </select>
             </div>
-            <span className="border border-[#2e2e2e] bg-[#191919] px-4 py-2 font-mono text-xs text-neutral-300">
-              BULK EDIT ({selected.length} SELECTED)
-            </span>
+            <button
+              type="button"
+              onClick={() => {
+                downloadCsv(
+                  "the-mens-club-products.csv",
+                  ["SKU", "Name", "Category", "Price INR", "GST %", "HSN", "Total Stock", "Status"],
+                  filtered.map((p) => [
+                    p.masterSku,
+                    p.name,
+                    p.categoryName,
+                    p.sellingPriceInr,
+                    p.gstRatePercent,
+                    p.hsnCode,
+                    getTotalStock(p),
+                    p.status,
+                  ])
+                );
+                showToast(`Exported ${filtered.length} garments to CSV ✓`);
+              }}
+              className="flex items-center gap-1.5 border border-[#2e2e2e] bg-[#191919] px-4 py-2 font-mono text-xs text-neutral-300 hover:border-[#d6ff00] hover:text-[#d6ff00]"
+            >
+              <Download className="h-3.5 w-3.5" /> EXPORT CSV ({filtered.length})
+            </button>
           </div>
 
           <div className="overflow-x-auto border border-[#2e2e2e] bg-[#191919]">

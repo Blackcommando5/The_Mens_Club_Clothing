@@ -1,7 +1,9 @@
 import {
   createUserWithEmailAndPassword,
+  GoogleAuthProvider,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   updateProfile,
   type User,
@@ -175,6 +177,41 @@ export async function signInWithEmail(
       tier: "MEMBER",
       clubPoints: 0,
     };
+  }
+
+  return { user: cred.user, profile };
+}
+
+export async function signInWithGoogle(): Promise<{ user: User; profile: UserProfile }> {
+  const auth = getFirebaseAuth();
+  if (!auth) throw new Error("Firebase is not configured.");
+
+  const provider = new GoogleAuthProvider();
+  const cred = await signInWithPopup(auth, provider);
+  const db = getFirestoreDb();
+
+  let profile: UserProfile = {
+    uid: cred.user.uid,
+    email: cred.user.email ?? "",
+    name: cred.user.displayName || cred.user.email?.split("@")[0] || "Club Member",
+    phone: cred.user.phoneNumber ?? "",
+    role: "CUSTOMER",
+    tier: "MEMBER",
+    clubPoints: 250,
+  };
+
+  if (db) {
+    const ref = doc(db, COLLECTIONS.users, cred.user.uid);
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      profile = await fetchUserProfile(cred.user);
+    } else {
+      await setDoc(ref, {
+        ...profile,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
   }
 
   return { user: cred.user, profile };

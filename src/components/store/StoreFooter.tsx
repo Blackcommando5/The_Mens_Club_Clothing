@@ -38,7 +38,7 @@ export function StoreFooter() {
             CLIENT SERVICES
           </h3>
           <ul className="mt-4 space-y-2.5 text-sm text-neutral-400">
-            <li><Link href="/account" className="hover:text-[#d6ff00]">Track Order</Link></li>
+            <li><Link href="/track" className="hover:text-[#d6ff00]">Track Order</Link></li>
             <li><Link href="/policies/returns" className="hover:text-[#d6ff00]">Size Exchanges &amp; Returns</Link></li>
             <li><Link href="/policies/shipping" className="hover:text-[#d6ff00]">Shipping Policy (India)</Link></li>
             <li><Link href="/policies/privacy" className="hover:text-[#d6ff00]">Privacy &amp; Terms</Link></li>

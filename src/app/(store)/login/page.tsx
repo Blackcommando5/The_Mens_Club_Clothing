@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/ToastProvider";
-import { mapAuthError, signInWithEmail } from "@/lib/firebase/auth";
+import { mapAuthError, signInWithEmail, signInWithGoogle } from "@/lib/firebase/auth";
 import { useAuth } from "@/components/auth/AuthProvider";
 
 export default function LoginPage() {
@@ -129,6 +129,28 @@ export default function LoginPage() {
               : mode === "OTP"
                 ? "SMS OTP COMING SOON"
                 : "SIGN IN →"}
+          </button>
+
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={async () => {
+              setError(null);
+              setSubmitting(true);
+              try {
+                const { profile } = await signInWithGoogle();
+                await refreshProfile();
+                showToast(`Signed in as ${profile.name}`);
+                router.push("/account");
+              } catch (err) {
+                setError(mapAuthError(err));
+              } finally {
+                setSubmitting(false);
+              }
+            }}
+            className="w-full border border-[#404040] bg-[#101010] py-3 font-mono text-xs font-bold tracking-wider text-white hover:border-[#d6ff00] hover:text-[#d6ff00] disabled:opacity-60"
+          >
+            CONTINUE WITH GOOGLE
           </button>
         </form>
 

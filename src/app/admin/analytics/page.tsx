@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { CATEGORY_REPORT_DATA } from "@/lib/catalog-data";
+import { downloadCsv } from "@/lib/export-csv";
 import { cn, formatInr } from "@/lib/utils";
+import { useToast } from "@/components/ui/ToastProvider";
 import { PeriodComparisonChart } from "@/components/admin/AdminCharts";
 
 const REPORT_TABS = [
@@ -16,6 +18,7 @@ const REPORT_TABS = [
 ] as const;
 
 export default function AdminAnalyticsPage() {
+  const { showToast } = useToast();
   const [tab, setTab] = useState<(typeof REPORT_TABS)[number]>("SALES & REVENUE");
 
   const grossTotal = CATEGORY_REPORT_DATA.reduce((s, r) => s + r.gross, 0);
@@ -33,7 +36,22 @@ export default function AdminAnalyticsPage() {
           </span>
           <button
             type="button"
-            className="bg-[#d6ff00] px-4 py-2 font-mono text-[11px] font-bold text-[#101010]"
+            onClick={() => {
+              downloadCsv(
+                "the-mens-club-analytics-30d.csv",
+                ["Category", "Units Sold", "Gross INR", "Discounts INR", "Refunds INR", "Net INR"],
+                CATEGORY_REPORT_DATA.map((r) => [
+                  r.category,
+                  r.units,
+                  r.gross,
+                  r.discounts,
+                  r.refunds,
+                  r.net,
+                ])
+              );
+              showToast("Analytics CSV exported ✓");
+            }}
+            className="bg-[#d6ff00] px-4 py-2 font-mono text-[11px] font-bold text-[#101010] hover:bg-[#c5eb00]"
           >
             EXPORT CSV
           </button>
