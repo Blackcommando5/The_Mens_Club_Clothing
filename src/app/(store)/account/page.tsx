@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus, Upload, X } from "lucide-react";
 import { DEMO_ORDERS } from "@/lib/catalog-data";
 import { cn, formatInr, INDIAN_STATES } from "@/lib/utils";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { createReturnRequestFs } from "@/lib/firebase/firestore-service";
+import { uploadReturnProofImage } from "@/lib/firebase/storage-service";
 
 const TABS = [
   "OVERVIEW & PROFILE",
@@ -30,6 +32,12 @@ export default function AccountPage() {
   }, [loading, user, router]);
   const [addrModalOpen, setAddrModalOpen] = useState(false);
   const [exchangeModalOpen, setExchangeModalOpen] = useState(false);
+  const [exchangeOrder, setExchangeOrder] = useState("TMC-9046");
+  const [exchangeSize, setExchangeSize] = useState("M");
+  const [exchangeReason, setExchangeReason] = useState("Too large / boxy");
+  const [proofUrl, setProofUrl] = useState<string | null>(null);
+  const [proofUploading, setProofUploading] = useState(false);
+  const [exchangeSubmitting, setExchangeSubmitting] = useState(false);
   const [addresses, setAddresses] = useState([
     {
       id: "addr-1",
@@ -410,18 +418,45 @@ export default function AccountPage() {
               </button>
             </div>
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                setExchangeModalOpen(false);
-                showToast("Size exchange #EXC-304 requested! Pickup scheduled");
+                setExchangeSubmitting(true);
+                try {
+                  const reqId = await createReturnRequestFs({
+                    orderNo: exchangeOrder,
+                    userId: user.uid,
+                    customer: profile?.name || user.email || "Member",
+                    garment:
+                      exchangeOrder === "TMC-9046"
+                        ? "Monolith Heavy Wool Overshirt (L)"
+                        : "Obsidian 420GSM Box Tee (L)",
+                    type: "SIZE_EXCHANGE",
+                    detail: `L → ${exchangeSize} (${exchangeReason})${proofUrl ? " [Photo attached]" : ""}`,
+                    amountInr: exchangeOrder === "TMC-9046" ? 4299 : 1999,
+                  });
+                  setExchangeModalOpen(false);
+                  setProofUrl(null);
+                  showToast(`Size exchange ${reqId} submitted ✓`);
+                } catch (err) {
+                  showToast(
+                    err instanceof Error ? err.message : "Could not submit exchange",
+                    "error"
+                  );
+                } finally {
+                  setExchangeSubmitting(false);
+                }
               }}
               className="mt-4 space-y-4"
             >
               <div>
                 <label className="font-mono text-[10px] text-neutral-400">ORDER</label>
-                <select className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-xs">
-                  <option>#TMC-9046 — Monolith Heavy Wool Overshirt (L)</option>
-                  <option>#TMC-9048 — Obsidian 420GSM Box Tee (L)</option>
+                <select
+                  value={exchangeOrder}
+                  onChange={(e) => setExchangeOrder(e.target.value)}
+                  className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-xs"
+                >
+                  <option value="TMC-9046">#TMC-9046 — Monolith Heavy Wool Overshirt (L)</option>
+                  <option value="TMC-9048">#TMC-9048 — Obsidian 420GSM Box Tee (L)</option>
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -429,26 +464,72 @@ export default function AccountPage() {
                   <label className="font-mono text-[10px] text-neutral-400">
                     REPLACEMENT SIZE
                   </label>
-                  <select className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-xs">
-                    <option>M</option>
-                    <option>XL</option>
-                    <option>S</option>
+                  <select
+                    value={exchangeSize}
+                    onChange={(e) => setExchangeSize(e.target.value)}
+                    className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-xs"
+                  >
+                    <option value="M">M</option>
+                    <option value="XL">XL</option>
+                    <option value="S">S</option>
                   </select>
                 </div>
                 <div>
                   <label className="font-mono text-[10px] text-neutral-400">REASON</label>
-                  <select className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 text-xs">
+                  <select
+                    value={exchangeReason}
+                    onChange={(e) => setExchangeReason(e.target.value)}
+                    className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 text-xs"
+                  >
                     <option>Too large / boxy</option>
                     <option>Too tight</option>
                     <option>Length issue</option>
                   </select>
                 </div>
               </div>
+              <div>
+                <label className="font-mono text-[10px] text-neutral-400">
+                  GARMENT / TAG PHOTO (OPTIONAL, MAX 5 MB)
+                </label>
+                <label className="mt-1.5 flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#404040] bg-[#101010] px-3 py-3 font-mono text-[11px] text-neutral-300 hover:border-[#d6ff00] hover:text-[#d6ff00]">
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>
+                    {proofUploading
+                      ? "UPLOADING TO STORAGE..."
+                      : proofUrl
+                        ? "PROOF PHOTO ATTACHED ✓"
+                        : "UPLOAD TAG / GARMENT PHOTO"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setProofUploading(true);
+                      try {
+                        const url = await uploadReturnProofImage(user.uid, file);
+                        setProofUrl(url);
+                        showToast("Proof photo uploaded ✓");
+                      } catch (err) {
+                        showToast(
+                          err instanceof Error ? err.message : "Upload failed",
+                          "error"
+                        );
+                      } finally {
+                        setProofUploading(false);
+                      }
+                    }}
+                  />
+                </label>
+              </div>
               <button
                 type="submit"
-                className="w-full bg-[#d6ff00] py-3 font-mono text-xs font-bold text-[#101010]"
+                disabled={exchangeSubmitting || proofUploading}
+                className="w-full bg-[#d6ff00] py-3 font-mono text-xs font-bold text-[#101010] disabled:opacity-60"
               >
-                CONFIRM FREE REVERSE PICKUP
+                {exchangeSubmitting ? "SUBMITTING..." : "CONFIRM FREE REVERSE PICKUP"}
               </button>
             </form>
           </div>

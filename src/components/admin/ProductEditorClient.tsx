@@ -2,13 +2,17 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Upload } from "lucide-react";
+import { Check, Star, Upload, X } from "lucide-react";
 import { CATEGORIES, type CatalogProduct } from "@/lib/catalog-data";
 import { formatInr, getApparelGstRate } from "@/lib/utils";
 import { useToast } from "@/components/ui/ToastProvider";
 import { saveProductFs } from "@/lib/firebase/firestore-service";
+import {
+  deleteStorageFileByUrl,
+  uploadProductImage,
+} from "@/lib/firebase/storage-service";
 
 export function ProductEditorClient({
   product,
@@ -38,9 +42,47 @@ export function ProductEditorClient({
     product ? String(product.weightGrams) : "450"
   );
   const [saved, setSaved] = useState(false);
+  const [images, setImages] = useState<string[]>(product?.images ?? []);
+  const [uploadingPct, setUploadingPct] = useState<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [saving, setSaving] = useState(false);
   const gstSlab = getApparelGstRate(Number(price) || 0);
+
+  async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+    try {
+      for (const file of files) {
+        setUploadingPct(0);
+        const url = await uploadProductImage(sku, file, (pct) => setUploadingPct(pct));
+        setImages((prev) => [...prev, url]);
+      }
+      showToast(`Uploaded ${files.length} garment photo${files.length > 1 ? "s" : ""} ✓`);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Upload failed (check Firebase Storage)",
+        "error"
+      );
+    } finally {
+      setUploadingPct(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
+
+  function promoteToMain(idx: number) {
+    setImages((prev) => {
+      const picked = prev[idx];
+      return [picked, ...prev.filter((_, i) => i !== idx)];
+    });
+    showToast("Updated main garment photo");
+  }
+
+  async function removeImage(idx: number) {
+    const target = images[idx];
+    setImages((prev) => prev.filter((_, i) => i !== idx));
+    await deleteStorageFileByUrl(target);
+  }
 
   async function handlePublish(e: React.FormEvent) {
     e.preventDefault();
@@ -77,9 +119,7 @@ export function ProductEditorClient({
       costPriceInr: Number(costPrice) || 600,
       weightGrams: Number(weightGrams) || 450,
       sizeSystem: chosenCat.sizeSystem,
-      images: product?.images?.length
-        ? product.images
-        : ["/images/prod-obsidian-tee.jpg"],
+      images: images.length > 0 ? images : ["/images/prod-obsidian-tee.jpg"],
       rating: product?.rating ?? 5.0,
       reviewCount: product?.reviewCount ?? 0,
       tags: product?.tags ?? ["FW26", "Drop 04"],
@@ -218,26 +258,60 @@ export function ProductEditorClient({
           </div>
 
           <div className="border border-[#2e2e2e] bg-[#191919] p-5 sm:p-6">
-            <h2 className="font-display text-2xl font-bold">2. GARMENT MEDIA</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-2xl font-bold">2. GARMENT MEDIA</h2>
+              <span className="font-mono text-[10px] text-neutral-400">
+                FIREBASE STORAGE // MAX 8 MB • JPG / PNG / WEBP
+              </span>
+            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={handleFileSelect}
+              className="hidden"
+            />
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {product?.images.map((img, i) => (
+              {images.map((img, i) => (
                 <div
-                  key={img}
-                  className="relative aspect-[3/4] overflow-hidden border border-[#d6ff00]/60 bg-[#101010]"
+                  key={`${img}-${i}`}
+                  className="group relative aspect-[3/4] overflow-hidden border border-[#d6ff00]/60 bg-[#101010]"
                 >
-                  <Image src={img} alt={product.name} fill className="object-cover object-top" />
+                  <Image src={img} alt={name || "Garment"} fill className="object-cover object-top" />
                   <span className="absolute left-2 top-2 bg-[#d6ff00] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#101010]">
                     {i === 0 ? "MAIN" : `0${i + 1}`}
                   </span>
+                  <div className="absolute right-1.5 top-1.5 flex gap-1 opacity-100 sm:opacity-0 sm:transition sm:group-hover:opacity-100">
+                    {i > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => promoteToMain(i)}
+                        title="Set as main image"
+                        className="border border-[#2e2e2e] bg-[#101010]/90 p-1 text-[#d6ff00] hover:border-[#d6ff00]"
+                      >
+                        <Star className="h-3 w-3" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void removeImage(i)}
+                      title="Remove image"
+                      className="border border-[#2e2e2e] bg-[#101010]/90 p-1 text-[#ef4444] hover:border-[#ef4444]"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
                 </div>
               ))}
               <button
                 type="button"
-                onClick={() => showToast("Cloudflare R2 upload connects in Phase C", "info")}
-                className="flex aspect-[3/4] flex-col items-center justify-center gap-2 border border-dashed border-[#404040] bg-[#101010] font-mono text-[10px] text-neutral-400 hover:border-[#d6ff00] hover:text-[#d6ff00]"
+                disabled={uploadingPct !== null}
+                onClick={() => fileInputRef.current?.click()}
+                className="flex aspect-[3/4] flex-col items-center justify-center gap-2 border border-dashed border-[#404040] bg-[#101010] font-mono text-[10px] text-neutral-400 hover:border-[#d6ff00] hover:text-[#d6ff00] disabled:opacity-60"
               >
                 <Upload className="h-5 w-5" />
-                ADD VIEW
+                {uploadingPct !== null ? `UPLOADING ${uploadingPct}%` : "ADD VIEW"}
               </button>
             </div>
           </div>
