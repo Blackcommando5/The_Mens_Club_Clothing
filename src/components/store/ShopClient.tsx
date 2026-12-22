@@ -6,7 +6,9 @@ import {
   CATEGORIES,
   PRODUCTS,
   TOTAL_CLOTHING_PIECES,
+  type CatalogProduct,
 } from "@/lib/catalog-data";
+import { listProductsFs } from "@/lib/firebase/firestore-service";
 import { ProductCard } from "@/components/store/ProductCard";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +34,17 @@ export function ShopClient({
   const [sortBy, setSortBy] = useState<"featured" | "price-asc" | "price-desc">("featured");
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"live" | "skeleton" | "empty">("live");
+  const [catalogProducts, setCatalogProducts] = useState<CatalogProduct[]>(PRODUCTS);
+
+  useEffect(() => {
+    let active = true;
+    void listProductsFs(false).then((rows) => {
+      if (active && rows.length > 0) setCatalogProducts(rows);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     setCategory(initialCategory || "all");
@@ -55,7 +68,7 @@ export function ShopClient({
   }
 
   const filtered = useMemo(() => {
-    let list = [...PRODUCTS];
+    let list = [...catalogProducts];
 
     if (category !== "all") {
       list = list.filter((p) => p.categorySlug === category);
@@ -89,7 +102,7 @@ export function ShopClient({
     if (sortBy === "price-asc") list.sort((a, b) => a.sellingPriceInr - b.sellingPriceInr);
     if (sortBy === "price-desc") list.sort((a, b) => b.sellingPriceInr - a.sellingPriceInr);
     return list;
-  }, [category, initialQuery, selectedSizes, onlyLimited, onlyNew, onlyOversized, sortBy]);
+  }, [catalogProducts, category, initialQuery, selectedSizes, onlyLimited, onlyNew, onlyOversized, sortBy]);
 
   const filterPanel = (
     <div className="space-y-5">

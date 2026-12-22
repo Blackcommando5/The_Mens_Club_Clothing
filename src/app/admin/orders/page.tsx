@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DEMO_ORDERS, type DemoOrder } from "@/lib/catalog-data";
 import { cn, formatInr } from "@/lib/utils";
+import { listOrdersFs } from "@/lib/firebase/firestore-service";
 
 const STATUS_TABS = [
   "ALL",
@@ -18,12 +19,26 @@ const STATUS_TABS = [
 
 export default function AdminOrdersPage() {
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [orders, setOrders] = useState<DemoOrder[]>(DEMO_ORDERS);
   const [activeOrder, setActiveOrder] = useState<DemoOrder>(DEMO_ORDERS[0]);
+
+  useEffect(() => {
+    let active = true;
+    void listOrdersFs().then((rows) => {
+      if (active && rows.length > 0) {
+        setOrders(rows);
+        setActiveOrder(rows[0]);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filtered =
     statusFilter === "ALL"
-      ? DEMO_ORDERS
-      : DEMO_ORDERS.filter((o) => o.status === statusFilter);
+      ? orders
+      : orders.filter((o) => o.status === statusFilter);
 
   return (
     <div className="space-y-6">
@@ -32,7 +47,7 @@ export default function AdminOrdersPage() {
           ORDERS &amp; CUSTOMERS
         </h1>
         <span className="bg-[#d6ff00] px-4 py-2 font-mono text-xs font-bold text-[#101010]">
-          ORDERS ({DEMO_ORDERS.length})
+          ORDERS ({orders.length})
         </span>
       </div>
 

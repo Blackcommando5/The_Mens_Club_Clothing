@@ -2,26 +2,48 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
 import {
   CATEGORIES,
-  getLowStockVariants,
   getTotalStock,
   PRODUCTS,
+  type CatalogProduct,
 } from "@/lib/catalog-data";
 import { calcDiscountPercent, cn, formatInr } from "@/lib/utils";
+import { deleteProductFs, listProductsFs } from "@/lib/firebase/firestore-service";
+import { useToast } from "@/components/ui/ToastProvider";
 
 export default function AdminProductsPage() {
+  const { showToast } = useToast();
   const [tab, setTab] = useState<"CATALOG" | "ALERTS">("CATALOG");
   const [query, setQuery] = useState("");
   const [catFilter, setCatFilter] = useState("all");
   const [selected, setSelected] = useState<string[]>([]);
+  const [items, setItems] = useState<CatalogProduct[]>(PRODUCTS);
 
-  const lowStock = getLowStockVariants();
+  useEffect(() => {
+    let active = true;
+    void listProductsFs(true).then((rows) => {
+      if (active && rows.length > 0) setItems(rows);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const lowStock = useMemo(
+    () =>
+      items.flatMap((product) =>
+        product.variants
+          .filter((v) => v.stockQty > 0 && v.stockQty <= v.lowStockThreshold)
+          .map((variant) => ({ product, variant }))
+      ),
+    [items]
+  );
 
   const filtered = useMemo(() => {
-    return PRODUCTS.filter((p) => {
+    return items.filter((p) => {
       if (catFilter !== "all" && p.categorySlug !== catFilter) return false;
       if (query.trim()) {
         const q = query.toLowerCase();
@@ -32,7 +54,17 @@ export default function AdminProductsPage() {
       }
       return true;
     });
-  }, [query, catFilter]);
+  }, [items, query, catFilter]);
+
+  async function handleDelete(product: CatalogProduct) {
+    try {
+      await deleteProductFs(product.id);
+      setItems((prev) => prev.filter((x) => x.id !== product.id));
+      showToast(`Deleted "${product.name}" from Firestore`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Delete failed", "error");
+    }
+  }
 
   function toggleRow(id: string) {
     setSelected((prev) =>
@@ -66,7 +98,7 @@ export default function AdminProductsPage() {
               : "border-[#2e2e2e] bg-[#191919] text-neutral-300"
           )}
         >
-          PRODUCTS CATALOG ({PRODUCTS.length})
+          PRODUCTS CATALOG ({items.length})
         </button>
         <button
           type="button"
@@ -182,12 +214,22 @@ export default function AdminProductsPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right font-mono text-[11px]">
-                        <Link
-                          href={`/admin/products/${p.id}/edit`}
-                          className="text-neutral-300 hover:text-[#d6ff00]"
-                        >
-                          Edit
-                        </Link>
+                        <div className="flex items-center justify-end gap-3">
+                          <Link
+                            href={`/admin/products/${p.id}/edit`}
+                            className="text-neutral-300 hover:text-[#d6ff00]"
+                          >
+                            Edit
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(p)}
+                            aria-label={`Delete ${p.name}`}
+                            className="text-neutral-500 hover:text-[#ef4444]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

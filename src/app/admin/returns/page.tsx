@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cn, formatInr } from "@/lib/utils";
 import { useToast } from "@/components/ui/ToastProvider";
+import { listReturnsFs, updateReturnStatusFs } from "@/lib/firebase/firestore-service";
 
 interface ReturnItem {
   id: string;
@@ -25,9 +26,24 @@ export default function AdminReturnsPage() {
   const { showToast } = useToast();
   const [rows, setRows] = useState(INITIAL_RETURNS);
 
-  function updateStatus(id: string, status: ReturnItem["status"]) {
+  useEffect(() => {
+    let active = true;
+    void listReturnsFs().then((items) => {
+      if (active && items.length > 0) setRows(items);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function updateStatus(id: string, status: ReturnItem["status"]) {
     setRows((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
-    showToast(`${id} marked ${status}`);
+    try {
+      await updateReturnStatusFs(id, status);
+      showToast(`${id} marked ${status}`);
+    } catch {
+      showToast(`${id} updated locally`, "info");
+    }
   }
 
   return (

@@ -1,11 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/ToastProvider";
+import {
+  listTicketsFs,
+  replyToTicketFs,
+  type FirestoreTicketRecord,
+} from "@/lib/firebase/firestore-service";
 
-const INITIAL_TICKETS = [
+const INITIAL_TICKETS: FirestoreTicketRecord[] = [
   {
     id: "TKT-4082",
     customer: "Rohan Mehta",
@@ -35,28 +40,44 @@ const INITIAL_TICKETS = [
 
 export default function AdminSupportInboxPage() {
   const { showToast } = useToast();
-  const [tickets, setTickets] = useState(INITIAL_TICKETS);
+  const [tickets, setTickets] = useState<FirestoreTicketRecord[]>(INITIAL_TICKETS);
   const [activeId, setActiveId] = useState(INITIAL_TICKETS[0].id);
   const [reply, setReply] = useState("");
 
   const active = tickets.find((t) => t.id === activeId) ?? tickets[0];
 
-  function sendReply(e: React.FormEvent) {
+  useEffect(() => {
+    let mounted = true;
+    void listTicketsFs().then((rows) => {
+      if (mounted && rows.length > 0) {
+        setTickets(rows);
+        setActiveId(rows[0].id);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  async function sendReply(e: React.FormEvent) {
     e.preventDefault();
     if (!reply.trim()) return;
+    const nextMessages = [
+      ...active.messages,
+      { sender: "STAFF" as const, text: reply.trim() },
+    ];
     setTickets((prev) =>
       prev.map((t) =>
-        t.id === active.id
-          ? {
-              ...t,
-              status: "IN_PROGRESS",
-              messages: [...t.messages, { sender: "STAFF", text: reply.trim() }],
-            }
-          : t
+        t.id === active.id ? { ...t, status: "IN_PROGRESS", messages: nextMessages } : t
       )
     );
     setReply("");
-    showToast(`Reply sent on ${active.id}`);
+    try {
+      await replyToTicketFs(active.id, nextMessages);
+      showToast(`Reply saved on ${active.id}`);
+    } catch {
+      showToast(`Reply added locally on ${active.id}`, "info");
+    }
   }
 
   return (

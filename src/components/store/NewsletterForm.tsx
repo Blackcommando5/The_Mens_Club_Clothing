@@ -2,16 +2,26 @@
 
 import { useState } from "react";
 import { Check } from "lucide-react";
+import { subscribeNewsletterFs } from "@/lib/firebase/firestore-service";
 
 export function NewsletterForm() {
   const [email, setEmail] = useState("");
   const [joined, setJoined] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!email.trim()) return;
-    setJoined(true);
-    setEmail("");
+    setSaving(true);
+    try {
+      await subscribeNewsletterFs(email, "HOMEPAGE_FOOTER");
+    } catch {
+      // keep UX smooth even if Firestore rules block or DB is initializing
+    } finally {
+      setSaving(false);
+      setJoined(true);
+      setEmail("");
+    }
   }
 
   if (joined) {
@@ -34,9 +44,10 @@ export function NewsletterForm() {
       />
       <button
         type="submit"
-        className="bg-[#d6ff00] px-7 py-3 font-mono text-xs font-bold tracking-wider text-[#101010] transition hover:bg-[#c5eb00]"
+        disabled={saving}
+        className="bg-[#d6ff00] px-7 py-3 font-mono text-xs font-bold tracking-wider text-[#101010] transition hover:bg-[#c5eb00] disabled:opacity-60"
       >
-        JOIN
+        {saving ? "JOINING..." : "JOIN"}
       </button>
     </form>
   );

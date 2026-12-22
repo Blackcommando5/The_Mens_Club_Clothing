@@ -4,28 +4,50 @@ import { useState } from "react";
 import { Star, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/ToastProvider";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { submitReviewFs } from "@/lib/firebase/firestore-service";
 
 export function ReviewModal({
   open,
+  productId = "prod-001",
   productName,
   onClose,
 }: {
   open: boolean;
+  productId?: string;
   productName: string;
   onClose: () => void;
 }) {
   const { showToast } = useToast();
+  const { user, profile } = useAuth();
   const [rating, setRating] = useState(5);
   const [fit, setFit] = useState<"RUNS_SMALL" | "TRUE_TO_SIZE" | "RUNS_LARGE">("TRUE_TO_SIZE");
   const [body, setBody] = useState("");
+  const [saving, setSaving] = useState(false);
 
   if (!open) return null;
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    showToast("Review submitted for verification ✓");
-    setBody("");
-    onClose();
+    setSaving(true);
+    try {
+      await submitReviewFs({
+        productId,
+        productName,
+        customer: profile?.name || "Verified Buyer",
+        rating,
+        fit,
+        body: body.trim(),
+        userId: user?.uid,
+      });
+      showToast("Review submitted to moderation queue ✓");
+    } catch {
+      showToast("Sign in to submit a verified review", "error");
+    } finally {
+      setSaving(false);
+      setBody("");
+      onClose();
+    }
   }
 
   return (
@@ -109,9 +131,10 @@ export function ReviewModal({
 
           <button
             type="submit"
-            className="w-full bg-[#d6ff00] py-3 font-mono text-xs font-bold text-[#101010]"
+            disabled={saving}
+            className="w-full bg-[#d6ff00] py-3 font-mono text-xs font-bold text-[#101010] disabled:opacity-60"
           >
-            SUBMIT REVIEW
+            {saving ? "SUBMITTING..." : "SUBMIT REVIEW"}
           </button>
         </form>
       </div>

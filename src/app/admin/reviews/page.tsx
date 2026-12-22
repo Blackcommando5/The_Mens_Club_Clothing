@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/ToastProvider";
+import { listReviewsFs, updateReviewStatusFs } from "@/lib/firebase/firestore-service";
 
 const INITIAL_REVIEWS = [
   { id: "rev-1", product: "Obsidian 420GSM Box Tee", customer: "Rohan M.", rating: 5, fit: "TRUE_TO_SIZE", body: "Heavyweight drape feels insane. Collar doesn't sag.", status: "PENDING" as const },
@@ -25,9 +26,36 @@ export default function AdminReviewsPage() {
     }>
   >(INITIAL_REVIEWS);
 
-  function setStatus(id: string, status: "APPROVED" | "HIDDEN") {
+  useEffect(() => {
+    let active = true;
+    void listReviewsFs().then((rows) => {
+      if (active && rows.length > 0) {
+        setReviews(
+          rows.map((r) => ({
+            id: r.id,
+            product: r.productName,
+            customer: r.customer,
+            rating: r.rating,
+            fit: r.fit,
+            body: r.body,
+            status: r.status,
+          }))
+        );
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function setStatus(id: string, status: "APPROVED" | "HIDDEN") {
     setReviews((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
-    showToast(`Review ${id} set to ${status}`);
+    try {
+      await updateReviewStatusFs(id, status);
+      showToast(`Review ${id} updated to ${status}`);
+    } catch {
+      showToast(`Review ${id} updated locally`, "info");
+    }
   }
 
   return (

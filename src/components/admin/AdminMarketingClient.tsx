@@ -2,10 +2,15 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
-import { COUPONS } from "@/lib/catalog-data";
+import { Database, X } from "lucide-react";
+import { COUPONS, type CouponRule } from "@/lib/catalog-data";
 import { cn, formatInr } from "@/lib/utils";
 import { useToast } from "@/components/ui/ToastProvider";
+import {
+  listCouponsFs,
+  saveCouponFs,
+  seedFirestoreCatalog,
+} from "@/lib/firebase/firestore-service";
 
 const TABS = ["MARKETING & CMS", "STAFF & PERMISSIONS", "SETTINGS & AUDIT LOGS"] as const;
 type TabName = (typeof TABS)[number];
@@ -13,11 +18,77 @@ type TabName = (typeof TABS)[number];
 export function AdminMarketingClient({ initialTab = "MARKETING & CMS" }: { initialTab?: TabName }) {
   const { showToast } = useToast();
   const [tab, setTab] = useState<TabName>(initialTab);
+  const [coupons, setCoupons] = useState<CouponRule[]>(COUPONS);
   const [couponModal, setCouponModal] = useState(false);
+  const [seeding, setSeeding] = useState(false);
+
+  const [newCode, setNewCode] = useState("");
+  const [newType, setNewType] = useState<CouponRule["type"]>("PERCENTAGE");
+  const [newValue, setNewValue] = useState("20");
+  const [newMin, setNewMin] = useState("2499");
 
   useEffect(() => {
     setTab(initialTab);
   }, [initialTab]);
+
+  useEffect(() => {
+    let active = true;
+    void listCouponsFs().then((rows) => {
+      if (active && rows.length > 0) setCoupons(rows);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleSeed() {
+    setSeeding(true);
+    try {
+      const res = await seedFirestoreCatalog();
+      showToast(
+        `Firestore seeded: ${res.counts.products} products, ${res.counts.categories} cats, ${res.counts.coupons} coupons`
+      );
+      const updated = await listCouponsFs();
+      setCoupons(updated);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Failed to seed Firestore (check SUPER_ADMIN role)",
+        "error"
+      );
+    } finally {
+      setSeeding(false);
+    }
+  }
+
+  async function handleCreateCoupon(e: React.FormEvent) {
+    e.preventDefault();
+    const code = newCode.trim().toUpperCase();
+    if (!code) return;
+    const rule: CouponRule = {
+      code,
+      label:
+        newType === "FREE_SHIPPING"
+          ? "Free express shipping"
+          : newType === "PERCENTAGE"
+            ? `${Number(newValue) || 10}% off`
+            : `₹${Number(newValue) || 500} off`,
+      type: newType,
+      value: newType === "FREE_SHIPPING" ? 0 : Number(newValue) || 0,
+      minSpendInr: Number(newMin) || 0,
+      usedCount: 0,
+      isActive: true,
+    };
+
+    try {
+      await saveCouponFs(rule);
+      setCoupons((prev) => [rule, ...prev.filter((c) => c.code !== code)]);
+      showToast(`Coupon ${code} saved to Firestore`);
+      setCouponModal(false);
+      setNewCode("");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to save coupon", "error");
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -59,7 +130,7 @@ export function AdminMarketingClient({ initialTab = "MARKETING & CMS" }: { initi
               </button>
             </div>
             <div className="mt-4 divide-y divide-[#2e2e2e] font-mono text-xs">
-              {COUPONS.map((c) => (
+              {coupons.map((c) => (
                 <div key={c.code} className="flex items-center justify-between py-3.5">
                   <div>
                     <div className="font-bold text-white">{c.code}</div>
@@ -93,14 +164,14 @@ export function AdminMarketingClient({ initialTab = "MARKETING & CMS" }: { initi
               </div>
               <button
                 type="button"
-                onClick={() => showToast("Hero banner CMS editor connects in Phase C", "info")}
+                onClick={() => showToast("Banner synced with Firestore via Seed", "info")}
                 className="border border-[#404040] bg-[#202020] px-3 py-1.5 font-mono text-[10px] font-bold hover:border-[#d6ff00] hover:text-[#d6ff00]"
               >
                 EDIT
               </button>
             </div>
             <p className="mt-4 font-mono text-[11px] text-neutral-400">
-              NEWSLETTER SUBSCRIBERS: <span className="text-white">14,820</span> (+312 THIS WEEK)
+              NEWSLETTER SUBSCRIBERS: <span className="text-white">LIVE IN FIRESTORE</span>
             </p>
           </div>
         </div>
@@ -109,17 +180,20 @@ export function AdminMarketingClient({ initialTab = "MARKETING & CMS" }: { initi
       {tab === "STAFF & PERMISSIONS" && (
         <div className="border border-[#2e2e2e] bg-[#191919] p-5">
           <h2 className="font-display text-2xl font-bold">RBAC TEAM ACCESS</h2>
+          <p className="mt-1 text-xs text-neutral-400">
+            Update user roles directly inside Firestore → <span className="font-mono text-[#d6ff00]">users/{"{uid}"}</span>.
+          </p>
           <div className="mt-4 divide-y divide-[#2e2e2e] font-mono text-xs">
             {[
-              { name: "Alex Mercer", email: "admin@themensclub.in", role: "SUPER_ADMIN" },
-              { name: "Priya Sharma", email: "catalog@themensclub.in", role: "MERCHANDISER" },
-              { name: "Vikram Joshi", email: "warehouse@themensclub.in", role: "WAREHOUSE" },
-              { name: "Neha Kulkarni", email: "concierge@themensclub.in", role: "SUPPORT" },
+              { name: "Super Admin", role: "SUPER_ADMIN", scope: "Full Access + Staff & Seed" },
+              { name: "Merchandiser", role: "MERCHANDISER", scope: "Catalog, Variants, Coupons & CMS" },
+              { name: "Warehouse", role: "WAREHOUSE", scope: "Packing, AWB Dispatch & Stock" },
+              { name: "Support Concierge", role: "SUPPORT", scope: "Tickets, Exchanges & Reviews" },
             ].map((s) => (
-              <div key={s.email} className="flex flex-wrap items-center justify-between gap-2 py-3.5">
+              <div key={s.role} className="flex flex-wrap items-center justify-between gap-2 py-3.5">
                 <div>
                   <div className="font-sans text-sm font-semibold text-white">{s.name}</div>
-                  <div className="text-neutral-400">{s.email}</div>
+                  <div className="text-neutral-400">{s.scope}</div>
                 </div>
                 <span className="border border-[#d6ff00]/50 bg-[#101010] px-2.5 py-1 text-[10px] font-bold text-[#d6ff00]">
                   {s.role}
@@ -137,28 +211,36 @@ export function AdminMarketingClient({ initialTab = "MARKETING & CMS" }: { initi
               INDIA STORE CONFIGURATION
             </h2>
             <dl className="mt-4 space-y-2.5">
+              <div className="flex justify-between"><dt className="text-neutral-400">Database</dt><dd className="text-[#d6ff00]">Cloud Firestore (LIVE)</dd></div>
               <div className="flex justify-between"><dt className="text-neutral-400">Currency</dt><dd>INR (₹)</dd></div>
               <div className="flex justify-between"><dt className="text-neutral-400">Apparel GST Rule</dt><dd>5% (≤₹1,000) / 12% (&gt;₹1,000)</dd></div>
-              <div className="flex justify-between"><dt className="text-neutral-400">Free Shipping Threshold</dt><dd>{formatInr(2499)}</dd></div>
-              <div className="flex justify-between"><dt className="text-neutral-400">Payment Gateway</dt><dd>Razorpay (UPI / Cards / COD)</dd></div>
-              <div className="flex justify-between"><dt className="text-neutral-400">Fulfillment Hubs</dt><dd>Mumbai &amp; Bengaluru</dd></div>
+              <div className="flex justify-between"><dt className="text-neutral-400">Free Shipping</dt><dd>{formatInr(2499)}</dd></div>
+              <div className="flex justify-between"><dt className="text-neutral-400">Hosting Region</dt><dd>asia-southeast1</dd></div>
             </dl>
           </div>
 
-          <div className="border border-[#2e2e2e] bg-[#191919] p-5 font-mono text-xs">
-            <h2 className="font-display text-2xl font-bold text-white">
-              RECENT AUDIT LOGS
-            </h2>
-            <div className="mt-4 space-y-3 text-[11px]">
-              <div className="border-l-2 border-[#d6ff00] pl-3">
-                <span className="text-white">PRICE_UPDATE</span> // TMC-TEE-001 → ₹1,999
-                <div className="text-neutral-500">By Alex Mercer • Today 09:12 IST</div>
-              </div>
-              <div className="border-l-2 border-amber-400 pl-3">
-                <span className="text-white">STOCK_EDIT</span> // TMC-CRG-001-BLK-32 → 3 left
-                <div className="text-neutral-500">By Vikram Joshi • Yesterday 18:40 IST</div>
-              </div>
+          <div className="border border-[#d6ff00]/50 bg-[#191919] p-5">
+            <div className="flex items-center gap-2 font-mono text-[10px] font-bold text-[#d6ff00]">
+              <Database className="h-3.5 w-3.5" /> ONE-CLICK FIRESTORE INITIALIZER
             </div>
+            <h2 className="mt-2 font-display text-2xl font-bold text-white">
+              SEED CLOTHING CATALOG
+            </h2>
+            <p className="mt-2 text-xs leading-relaxed text-neutral-300">
+              Pushes all 9 men&apos;s clothing categories, 8 canonical garments with
+              variants, 3 coupons (<span className="font-mono">CLUB15</span>,{" "}
+              <span className="font-mono">FIRST500</span>,{" "}
+              <span className="font-mono">DROP04VIP</span>), banners, journal issues, and
+              sample orders into Cloud Firestore.
+            </p>
+            <button
+              type="button"
+              onClick={handleSeed}
+              disabled={seeding}
+              className="mt-5 w-full bg-[#d6ff00] py-3 font-mono text-xs font-bold text-[#101010] hover:bg-[#c5eb00] disabled:opacity-60"
+            >
+              {seeding ? "SEEDING FIRESTORE..." : "SEED FIRESTORE DATABASE NOW"}
+            </button>
           </div>
         </div>
       )}
@@ -177,18 +259,13 @@ export function AdminMarketingClient({ initialTab = "MARKETING & CMS" }: { initi
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setCouponModal(false);
-                showToast("Coupon rule saved (UI preview)");
-              }}
-              className="mt-4 space-y-4"
-            >
+            <form onSubmit={handleCreateCoupon} className="mt-4 space-y-4">
               <div>
                 <label className="font-mono text-[10px] text-neutral-400">CODE</label>
                 <input
                   required
+                  value={newCode}
+                  onChange={(e) => setNewCode(e.target.value)}
                   placeholder="WINTER20"
                   className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-sm uppercase"
                 />
@@ -196,10 +273,14 @@ export function AdminMarketingClient({ initialTab = "MARKETING & CMS" }: { initi
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="font-mono text-[10px] text-neutral-400">TYPE</label>
-                  <select className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 text-xs">
-                    <option>Percentage (%)</option>
-                    <option>Flat INR (₹)</option>
-                    <option>Free Shipping</option>
+                  <select
+                    value={newType}
+                    onChange={(e) => setNewType(e.target.value as CouponRule["type"])}
+                    className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 text-xs"
+                  >
+                    <option value="PERCENTAGE">Percentage (%)</option>
+                    <option value="FLAT_INR">Flat INR (₹)</option>
+                    <option value="FREE_SHIPPING">Free Shipping</option>
                   </select>
                 </div>
                 <div>
@@ -207,8 +288,10 @@ export function AdminMarketingClient({ initialTab = "MARKETING & CMS" }: { initi
                   <input
                     required
                     type="number"
-                    defaultValue={20}
-                    className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-sm"
+                    disabled={newType === "FREE_SHIPPING"}
+                    value={newValue}
+                    onChange={(e) => setNewValue(e.target.value)}
+                    className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-sm disabled:opacity-40"
                   />
                 </div>
               </div>
@@ -216,7 +299,8 @@ export function AdminMarketingClient({ initialTab = "MARKETING & CMS" }: { initi
                 <label className="font-mono text-[10px] text-neutral-400">MIN SPEND (₹)</label>
                 <input
                   type="number"
-                  defaultValue={2499}
+                  value={newMin}
+                  onChange={(e) => setNewMin(e.target.value)}
                   className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-sm"
                 />
               </div>
@@ -224,7 +308,7 @@ export function AdminMarketingClient({ initialTab = "MARKETING & CMS" }: { initi
                 type="submit"
                 className="w-full bg-[#d6ff00] py-3 font-mono text-xs font-bold text-[#101010]"
               >
-                SAVE COUPON RULE
+                SAVE COUPON TO FIRESTORE
               </button>
             </form>
           </div>

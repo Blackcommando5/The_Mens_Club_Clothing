@@ -3,16 +3,19 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Check, Upload } from "lucide-react";
 import { CATEGORIES, type CatalogProduct } from "@/lib/catalog-data";
 import { formatInr, getApparelGstRate } from "@/lib/utils";
 import { useToast } from "@/components/ui/ToastProvider";
+import { saveProductFs } from "@/lib/firebase/firestore-service";
 
 export function ProductEditorClient({
   product,
 }: {
   product?: CatalogProduct;
 }) {
+  const router = useRouter();
   const { showToast } = useToast();
   const isNew = !product;
 
@@ -36,17 +39,87 @@ export function ProductEditorClient({
   );
   const [saved, setSaved] = useState(false);
 
+  const [saving, setSaving] = useState(false);
   const gstSlab = getApparelGstRate(Number(price) || 0);
 
-  function handlePublish(e: React.FormEvent) {
+  async function handlePublish(e: React.FormEvent) {
     e.preventDefault();
-    setSaved(true);
-    showToast(
-      isNew
-        ? `Created "${name || "New Garment"}" (UI preview)`
-        : `Updated "${name}" (UI preview)`
-    );
-    setTimeout(() => setSaved(false), 2500);
+    setSaving(true);
+    const chosenCat =
+      CATEGORIES.find((c) => c.slug === categorySlug) ?? CATEGORIES[0];
+    const finalSlug =
+      slug.trim() ||
+      name
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+    const payload: CatalogProduct = {
+      id: product?.id ?? `prod-${Date.now()}`,
+      slug: finalSlug || `garment-${Date.now()}`,
+      masterSku: sku.trim().toUpperCase(),
+      name: name.trim(),
+      categorySlug: chosenCat.slug,
+      categoryName: chosenCat.name,
+      groupName: chosenCat.groupName,
+      collection: product?.collection ?? "Drop 04 — Obsidian Archive",
+      badge: product?.badge ?? "NEW DROP",
+      description: description.trim() || "Heavyweight architectural men's garment.",
+      fit: product?.fit ?? "Relaxed Boxy",
+      fabric: product?.fabric ?? "100% Combed Heavyweight Cotton",
+      finish: product?.finish ?? "Enzyme-washed matte",
+      careInstructions: product?.careInstructions ?? "Cold wash inside out.",
+      modelInfo: product?.modelInfo ?? "Model is 6'0\" wearing Size L",
+      hsnCode: hsnCode.trim() || "6109",
+      gstRatePercent: gstSlab === 5 ? 5 : 12,
+      sellingPriceInr: Number(price) || 1999,
+      compareAtInr: compareAt ? Number(compareAt) : undefined,
+      costPriceInr: Number(costPrice) || 600,
+      weightGrams: Number(weightGrams) || 450,
+      sizeSystem: chosenCat.sizeSystem,
+      images: product?.images?.length
+        ? product.images
+        : ["/images/prod-obsidian-tee.jpg"],
+      rating: product?.rating ?? 5.0,
+      reviewCount: product?.reviewCount ?? 0,
+      tags: product?.tags ?? ["FW26", "Drop 04"],
+      status: "PUBLISHED",
+      variants:
+        product?.variants?.length
+          ? product.variants
+          : [
+              {
+                sku: `${sku.trim().toUpperCase()}-BLK-${chosenCat.sizeSystem === "WAIST" ? "32" : "L"}`,
+                colorName: "Matte Black",
+                colorHex: "#191919",
+                size: chosenCat.sizeSystem === "WAIST" ? "32" : "L",
+                stockQty: 20,
+                lowStockThreshold: 5,
+              },
+            ],
+    };
+
+    try {
+      await saveProductFs(payload);
+      setSaved(true);
+      showToast(
+        isNew
+          ? `Created "${payload.name}" in Firestore ✓`
+          : `Saved "${payload.name}" to Firestore ✓`
+      );
+      if (isNew) {
+        setTimeout(() => router.push("/admin/products"), 600);
+      } else {
+        setTimeout(() => setSaved(false), 2000);
+      }
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Failed to save (check staff role)",
+        "error"
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -72,14 +145,17 @@ export function ProductEditorClient({
           </Link>
           <button
             type="submit"
-            className="flex items-center gap-1.5 bg-[#d6ff00] px-6 py-2.5 font-mono text-xs font-bold text-[#101010] hover:bg-[#c5eb00]"
+            disabled={saving}
+            className="flex items-center gap-1.5 bg-[#d6ff00] px-6 py-2.5 font-mono text-xs font-bold text-[#101010] hover:bg-[#c5eb00] disabled:opacity-60"
           >
             {saved && <Check className="h-4 w-4" />}
-            {saved
-              ? "SAVED (PREVIEW)"
-              : isNew
-                ? "CREATE PRODUCT"
-                : "SAVE CHANGES"}
+            {saving
+              ? "SAVING..."
+              : saved
+                ? "SAVED TO FIRESTORE"
+                : isNew
+                  ? "CREATE PRODUCT"
+                  : "SAVE CHANGES"}
           </button>
         </div>
       </div>

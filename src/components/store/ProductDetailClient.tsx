@@ -15,6 +15,8 @@ import { SizeGuideModal } from "@/components/store/SizeGuideModal";
 import { LightboxModal } from "@/components/store/LightboxModal";
 import { ReviewModal } from "@/components/store/ReviewModal";
 import { useToast } from "@/components/ui/ToastProvider";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { createRestockAlertFs } from "@/lib/firebase/firestore-service";
 import { ProductCard } from "@/components/store/ProductCard";
 
 export function ProductDetailClient({ product }: { product: CatalogProduct }) {
@@ -33,6 +35,7 @@ export function ProductDetailClient({ product }: { product: CatalogProduct }) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const { showToast } = useToast();
+  const { user } = useAuth();
   const [pinCode, setPinCode] = useState("");
   const [pinStatus, setPinStatus] = useState<string | null>(null);
   const [notifyContact, setNotifyContact] = useState("");
@@ -317,9 +320,22 @@ export function ProductDetailClient({ product }: { product: CatalogProduct }) {
                 </p>
               ) : (
                 <form
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault();
-                    if (notifyContact.trim()) setNotifySaved(true);
+                    if (!notifyContact.trim()) return;
+                    try {
+                      await createRestockAlertFs({
+                        productSlug: product.slug,
+                        variantSku: activeVariant?.sku ?? product.masterSku,
+                        size: selectedSize,
+                        contact: notifyContact.trim(),
+                        userId: user?.uid,
+                      });
+                    } catch {
+                      // non-blocking fallback
+                    }
+                    setNotifySaved(true);
+                    showToast(`Restock alert saved for Size ${selectedSize}`);
                   }}
                   className="mt-3 flex gap-2"
                 >
@@ -479,6 +495,7 @@ export function ProductDetailClient({ product }: { product: CatalogProduct }) {
       />
       <ReviewModal
         open={reviewOpen}
+        productId={product.id}
         productName={product.name}
         onClose={() => setReviewOpen(false)}
       />

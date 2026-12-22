@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { createSupportTicketFs } from "@/lib/firebase/firestore-service";
 
 const FAQS = [
   {
@@ -24,9 +26,15 @@ const FAQS = [
 ];
 
 export default function SupportPage() {
+  const { user, profile } = useAuth();
   const [tab, setTab] = useState<"FAQ" | "TICKET">("FAQ");
   const [openIdx, setOpenIdx] = useState<number>(0);
   const [submitted, setSubmitted] = useState(false);
+  const [ticketNo, setTicketNo] = useState("TKT-4082");
+  const [orderNo, setOrderNo] = useState("");
+  const [topic, setTopic] = useState("Size Exchange Request");
+  const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-10 lg:px-8 lg:py-12">
@@ -136,7 +144,7 @@ export default function SupportPage() {
                 <Check className="h-6 w-6" />
               </div>
               <h2 className="mt-4 font-display text-3xl font-bold">
-                TICKET CREATED // #TKT-4082
+                TICKET CREATED // #{ticketNo}
               </h2>
               <p className="mt-2 text-sm text-neutral-300">
                 Our support concierge will reply within 24 hours (IST).
@@ -144,9 +152,22 @@ export default function SupportPage() {
             </div>
           ) : (
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                setSubmitted(true);
+                setSaving(true);
+                try {
+                  const id = await createSupportTicketFs({
+                    orderNo,
+                    topic,
+                    message,
+                    customer: profile?.name || "Storefront Guest",
+                    userId: user?.uid,
+                  });
+                  setTicketNo(id);
+                } finally {
+                  setSaving(false);
+                  setSubmitted(true);
+                }
               }}
               className="space-y-4 border border-[#2e2e2e] bg-[#191919] p-6"
             >
@@ -155,13 +176,19 @@ export default function SupportPage() {
                 <div>
                   <label className="font-mono text-[11px] text-neutral-400">ORDER NUMBER</label>
                   <input
+                    value={orderNo}
+                    onChange={(e) => setOrderNo(e.target.value)}
                     placeholder="TMC-9048"
                     className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2.5 font-mono text-sm focus:border-[#d6ff00] focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="font-mono text-[11px] text-neutral-400">TOPIC</label>
-                  <select className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2.5 text-sm focus:border-[#d6ff00] focus:outline-none">
+                  <select
+                    value={topic}
+                    onChange={(e) => setTopic(e.target.value)}
+                    className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2.5 text-sm focus:border-[#d6ff00] focus:outline-none"
+                  >
                     <option>Size Exchange Request</option>
                     <option>Order &amp; Tracking</option>
                     <option>UPI / Payment Issue</option>
@@ -174,15 +201,18 @@ export default function SupportPage() {
                 <textarea
                   required
                   rows={5}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
                   placeholder="Describe your request (include preferred size if exchanging)..."
                   className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2.5 text-sm focus:border-[#d6ff00] focus:outline-none"
                 />
               </div>
               <button
                 type="submit"
-                className="bg-[#d6ff00] px-7 py-3 font-mono text-xs font-bold text-[#101010]"
+                disabled={saving}
+                className="bg-[#d6ff00] px-7 py-3 font-mono text-xs font-bold text-[#101010] disabled:opacity-60"
               >
-                SUBMIT TICKET
+                {saving ? "SUBMITTING..." : "SUBMIT TICKET"}
               </button>
             </form>
           )}

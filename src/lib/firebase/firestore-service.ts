@@ -1,0 +1,434 @@
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  increment,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+} from "firebase/firestore";
+import { getFirestoreDb } from "@/lib/firebase/client";
+import { COLLECTIONS } from "@/lib/firebase/collections";
+import {
+  CATEGORIES,
+  COUPONS,
+  DEMO_ORDERS,
+  JOURNAL_POSTS,
+  PRODUCTS,
+  type CatalogProduct,
+  type CouponRule,
+  type DemoOrder,
+} from "@/lib/catalog-data";
+
+export interface FirestoreReturnRecord {
+  id: string;
+  orderNo: string;
+  userId?: string;
+  customer: string;
+  garment: string;
+  type: "SIZE_EXCHANGE" | "RETURN_REFUND";
+  detail: string;
+  amountInr: number;
+  status: "REQUESTED" | "APPROVED" | "PICKUP_SCHEDULED" | "COMPLETED" | "REJECTED";
+}
+
+export interface FirestoreReviewRecord {
+  id: string;
+  productId: string;
+  productName: string;
+  customer: string;
+  rating: number;
+  fit: "RUNS_SMALL" | "TRUE_TO_SIZE" | "RUNS_LARGE";
+  body: string;
+  status: "PENDING" | "APPROVED" | "HIDDEN";
+}
+
+export interface FirestoreTicketRecord {
+  id: string;
+  userId?: string;
+  customer: string;
+  orderNo: string;
+  topic: string;
+  priority: "HIGH" | "NORMAL";
+  status: "OPEN" | "IN_PROGRESS" | "RESOLVED";
+  sla: string;
+  messages: Array<{ sender: "CUSTOMER" | "STAFF"; text: string }>;
+}
+
+// ============================================================
+// ONE-CLICK FIRESTORE SEEDER (Admin / Initial Setup)
+// ============================================================
+
+export async function seedFirestoreCatalog(): Promise<{ counts: Record<string, number> }> {
+  const db = getFirestoreDb();
+  if (!db) throw new Error("Firebase Firestore is not configured.");
+
+  const batch = writeBatch(db);
+
+  for (const cat of CATEGORIES) {
+    batch.set(doc(db, COLLECTIONS.categories, cat.id), {
+      ...cat,
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  for (const prod of PRODUCTS) {
+    batch.set(doc(db, COLLECTIONS.products, prod.id), {
+      ...prod,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  for (const coupon of COUPONS) {
+    batch.set(doc(db, COLLECTIONS.coupons, coupon.code), {
+      ...coupon,
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  for (const post of JOURNAL_POSTS) {
+    batch.set(doc(db, COLLECTIONS.journal, `issue-${post.issue}`), {
+      ...post,
+      isPublished: true,
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  batch.set(doc(db, COLLECTIONS.cmsBanners, "ANNOUNCEMENT_BAR"), {
+    slot: "ANNOUNCEMENT_BAR",
+    headline: "DROP 04: OBSIDIAN ARCHIVE LIVE NOW // FREE EXPRESS SHIPPING OVER ₹2,499 // CODE: CLUB15",
+    isLive: true,
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(doc(db, COLLECTIONS.cmsBanners, "HERO_MAIN"), {
+    slot: "HERO_MAIN",
+    headline: "OWN YOUR LOOK.",
+    subtext:
+      "Architectural men's clothing — 420GSM oversized tees, relaxed shirts, baggy denim, ripstop cargos & cropped bombers.",
+    ctaLabel: "SHOP NOW",
+    ctaHref: "/shop",
+    imageUrl: "/images/hero-archive.jpg",
+    isLive: true,
+    updatedAt: serverTimestamp(),
+  });
+
+  for (const ord of DEMO_ORDERS) {
+    batch.set(doc(db, COLLECTIONS.orders, ord.orderNumber), {
+      ...ord,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  await batch.commit();
+
+  return {
+    counts: {
+      categories: CATEGORIES.length,
+      products: PRODUCTS.length,
+      coupons: COUPONS.length,
+      journal: JOURNAL_POSTS.length,
+      orders: DEMO_ORDERS.length,
+    },
+  };
+}
+
+// ============================================================
+// PRODUCTS CRUD (with graceful fallback to canonical catalog)
+// ============================================================
+
+export async function listProductsFs(includeDrafts = false): Promise<CatalogProduct[]> {
+  const db = getFirestoreDb();
+  if (!db) return PRODUCTS;
+
+  try {
+    const colRef = collection(db, COLLECTIONS.products);
+    const snap = includeDrafts
+      ? await getDocs(colRef)
+      : await getDocs(query(colRef, where("status", "==", "PUBLISHED")));
+
+    if (snap.empty) return PRODUCTS;
+    return snap.docs.map((d) => ({
+      ...(d.data() as CatalogProduct),
+      id: d.id,
+    }));
+  } catch {
+    return PRODUCTS;
+  }
+}
+
+export async function getProductByIdFs(id: string): Promise<CatalogProduct | undefined> {
+  const db = getFirestoreDb();
+  if (!db) return PRODUCTS.find((p) => p.id === id);
+
+  try {
+    const snap = await getDoc(doc(db, COLLECTIONS.products, id));
+    if (snap.exists()) {
+      return { ...(snap.data() as CatalogProduct), id: snap.id };
+    }
+  } catch {
+    // fallback below
+  }
+  return PRODUCTS.find((p) => p.id === id);
+}
+
+export async function saveProductFs(product: CatalogProduct): Promise<void> {
+  const db = getFirestoreDb();
+  if (!db) throw new Error("Firebase Firestore is not configured.");
+
+  await setDoc(
+    doc(db, COLLECTIONS.products, product.id),
+    {
+      ...product,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
+}
+
+export async function deleteProductFs(productId: string): Promise<void> {
+  const db = getFirestoreDb();
+  if (!db) throw new Error("Firebase Firestore is not configured.");
+  await deleteDoc(doc(db, COLLECTIONS.products, productId));
+}
+
+// ============================================================
+// COUPONS CRUD
+// ============================================================
+
+export async function listCouponsFs(): Promise<CouponRule[]> {
+  const db = getFirestoreDb();
+  if (!db) return COUPONS;
+  try {
+    const snap = await getDocs(collection(db, COLLECTIONS.coupons));
+    if (snap.empty) return COUPONS;
+    return snap.docs.map((d) => d.data() as CouponRule);
+  } catch {
+    return COUPONS;
+  }
+}
+
+export async function saveCouponFs(coupon: CouponRule): Promise<void> {
+  const db = getFirestoreDb();
+  if (!db) throw new Error("Firebase Firestore is not configured.");
+  const code = coupon.code.trim().toUpperCase();
+  await setDoc(
+    doc(db, COLLECTIONS.coupons, code),
+    { ...coupon, code, updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+}
+
+// ============================================================
+// PUBLIC CAPTURE (Newsletter, Restock Alerts, Reviews, Tickets)
+// ============================================================
+
+export async function subscribeNewsletterFs(email: string, source = "FOOTER"): Promise<void> {
+  const db = getFirestoreDb();
+  if (!db) return;
+  const clean = email.trim().toLowerCase();
+  await setDoc(
+    doc(db, COLLECTIONS.newsletter, clean.replace(/[^a-z0-9@._-]/g, "_")),
+    {
+      email: clean,
+      source,
+      createdAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
+}
+
+export async function createRestockAlertFs(params: {
+  productSlug: string;
+  variantSku: string;
+  size: string;
+  contact: string;
+  userId?: string;
+}): Promise<void> {
+  const db = getFirestoreDb();
+  if (!db) return;
+  await addDoc(collection(db, COLLECTIONS.restockAlerts), {
+    ...params,
+    notified: false,
+    createdAt: serverTimestamp(),
+  });
+}
+
+export async function submitReviewFs(params: {
+  productId: string;
+  productName: string;
+  customer: string;
+  rating: number;
+  fit: "RUNS_SMALL" | "TRUE_TO_SIZE" | "RUNS_LARGE";
+  body: string;
+  userId?: string;
+}): Promise<void> {
+  const db = getFirestoreDb();
+  if (!db) return;
+  await addDoc(collection(db, COLLECTIONS.reviews), {
+    ...params,
+    status: "PENDING",
+    createdAt: serverTimestamp(),
+  });
+}
+
+export async function createSupportTicketFs(params: {
+  orderNo: string;
+  topic: string;
+  message: string;
+  customer: string;
+  userId?: string;
+}): Promise<string> {
+  const db = getFirestoreDb();
+  const ticketNo = `TKT-${Math.floor(4100 + Math.random() * 899)}`;
+  if (!db) return ticketNo;
+
+  await setDoc(doc(db, COLLECTIONS.tickets, ticketNo), {
+    id: ticketNo,
+    userId: params.userId ?? null,
+    customer: params.customer,
+    orderNo: params.orderNo || "GENERAL",
+    topic: params.topic,
+    priority: params.topic.toLowerCase().includes("upi") ? "HIGH" : "NORMAL",
+    status: "OPEN",
+    sla: "24h SLA",
+    messages: [{ sender: "CUSTOMER", text: params.message }],
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return ticketNo;
+}
+
+// ============================================================
+// ORDERS, RETURNS, REVIEWS, TICKETS & CUSTOMERS (ADMIN)
+// ============================================================
+
+export async function listOrdersFs(): Promise<DemoOrder[]> {
+  const db = getFirestoreDb();
+  if (!db) return DEMO_ORDERS;
+  try {
+    const snap = await getDocs(
+      query(collection(db, COLLECTIONS.orders), orderBy("orderNumber", "desc"))
+    );
+    if (snap.empty) return DEMO_ORDERS;
+    return snap.docs.map((d) => d.data() as DemoOrder);
+  } catch {
+    return DEMO_ORDERS;
+  }
+}
+
+export async function updateOrderStatusFs(
+  orderNumber: string,
+  status: DemoOrder["status"]
+): Promise<void> {
+  const db = getFirestoreDb();
+  if (!db) return;
+  await updateDoc(doc(db, COLLECTIONS.orders, orderNumber), {
+    status,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function listReturnsFs(): Promise<FirestoreReturnRecord[]> {
+  const db = getFirestoreDb();
+  if (!db) return [];
+  try {
+    const snap = await getDocs(collection(db, COLLECTIONS.returns));
+    return snap.docs.map((d) => ({ ...(d.data() as FirestoreReturnRecord), id: d.id }));
+  } catch {
+    return [];
+  }
+}
+
+export async function createReturnRequestFs(
+  payload: Omit<FirestoreReturnRecord, "id" | "status">
+): Promise<string> {
+  const db = getFirestoreDb();
+  const id = `${payload.type === "SIZE_EXCHANGE" ? "EXC" : "RET"}-${Math.floor(400 + Math.random() * 599)}`;
+  if (!db) return id;
+  await setDoc(doc(db, COLLECTIONS.returns, id), {
+    ...payload,
+    id,
+    status: "REQUESTED",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return id;
+}
+
+export async function updateReturnStatusFs(
+  id: string,
+  status: FirestoreReturnRecord["status"]
+): Promise<void> {
+  const db = getFirestoreDb();
+  if (!db) return;
+  await updateDoc(doc(db, COLLECTIONS.returns, id), {
+    status,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function listReviewsFs(): Promise<FirestoreReviewRecord[]> {
+  const db = getFirestoreDb();
+  if (!db) return [];
+  try {
+    const snap = await getDocs(collection(db, COLLECTIONS.reviews));
+    return snap.docs.map((d) => ({ ...(d.data() as FirestoreReviewRecord), id: d.id }));
+  } catch {
+    return [];
+  }
+}
+
+export async function updateReviewStatusFs(
+  id: string,
+  status: FirestoreReviewRecord["status"]
+): Promise<void> {
+  const db = getFirestoreDb();
+  if (!db) return;
+  await updateDoc(doc(db, COLLECTIONS.reviews, id), {
+    status,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function listTicketsFs(): Promise<FirestoreTicketRecord[]> {
+  const db = getFirestoreDb();
+  if (!db) return [];
+  try {
+    const snap = await getDocs(collection(db, COLLECTIONS.tickets));
+    return snap.docs.map((d) => ({ ...(d.data() as FirestoreTicketRecord), id: d.id }));
+  } catch {
+    return [];
+  }
+}
+
+export async function replyToTicketFs(
+  id: string,
+  messages: FirestoreTicketRecord["messages"]
+): Promise<void> {
+  const db = getFirestoreDb();
+  if (!db) return;
+  await updateDoc(doc(db, COLLECTIONS.tickets, id), {
+    status: "IN_PROGRESS",
+    messages,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function adjustCustomerPointsFs(uid: string, delta: number): Promise<void> {
+  const db = getFirestoreDb();
+  if (!db) return;
+  await updateDoc(doc(db, COLLECTIONS.users, uid), {
+    clubPoints: increment(delta),
+    updatedAt: serverTimestamp(),
+  });
+}
