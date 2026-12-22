@@ -7,9 +7,12 @@ import { COUPONS, type CouponRule } from "@/lib/catalog-data";
 import { cn, formatInr } from "@/lib/utils";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
+  listCmsBannersFs,
   listCouponsFs,
+  saveCmsBannerFs,
   saveCouponFs,
   seedFirestoreCatalog,
+  type CmsBannerDoc,
 } from "@/lib/firebase/firestore-service";
 
 const TABS = ["MARKETING & CMS", "STAFF & PERMISSIONS", "SETTINGS & AUDIT LOGS"] as const;
@@ -20,7 +23,21 @@ export function AdminMarketingClient({ initialTab = "MARKETING & CMS" }: { initi
   const [tab, setTab] = useState<TabName>(initialTab);
   const [coupons, setCoupons] = useState<CouponRule[]>(COUPONS);
   const [couponModal, setCouponModal] = useState(false);
+  const [bannerModal, setBannerModal] = useState(false);
   const [seeding, setSeeding] = useState(false);
+  const [heroBanner, setHeroBanner] = useState<CmsBannerDoc>({
+    slot: "HERO_MAIN",
+    headline: "OWN YOUR LOOK.",
+    subtext:
+      "Not made to fit in. Architectural men's clothing — 420GSM oversized tees, relaxed shirts, baggy denim, ripstop cargos & cropped bombers.",
+    ctaLabel: "SHOP NOW",
+    ctaHref: "/shop",
+    imageUrl: "/images/hero-archive.jpg",
+    isLive: true,
+  });
+  const [announcementText, setAnnouncementText] = useState(
+    "DROP 04: OBSIDIAN ARCHIVE LIVE NOW // FREE EXPRESS SHIPPING OVER ₹2,499 // CODE: CLUB15"
+  );
 
   const [newCode, setNewCode] = useState("");
   const [newType, setNewType] = useState<CouponRule["type"]>("PERCENTAGE");
@@ -36,10 +53,33 @@ export function AdminMarketingClient({ initialTab = "MARKETING & CMS" }: { initi
     void listCouponsFs().then((rows) => {
       if (active && rows.length > 0) setCoupons(rows);
     });
+    void listCmsBannersFs().then((map) => {
+      if (!active) return;
+      if (map.HERO_MAIN?.headline) setHeroBanner((p) => ({ ...p, ...map.HERO_MAIN }));
+      if (map.ANNOUNCEMENT_BAR?.headline) setAnnouncementText(map.ANNOUNCEMENT_BAR.headline);
+    });
     return () => {
       active = false;
     };
   }, []);
+
+  async function handleSaveBanners(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await Promise.all([
+        saveCmsBannerFs(heroBanner),
+        saveCmsBannerFs({
+          slot: "ANNOUNCEMENT_BAR",
+          headline: announcementText,
+          isLive: true,
+        }),
+      ]);
+      setBannerModal(false);
+      showToast("Homepage Hero & Announcement Bar saved live ✓");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Banner update failed", "error");
+    }
+  }
 
   async function handleSeed() {
     setSeeding(true);
@@ -157,14 +197,14 @@ export function AdminMarketingClient({ initialTab = "MARKETING & CMS" }: { initi
                 />
               </div>
               <div className="flex-1">
-                <div className="font-display text-xl font-bold">OWN YOUR LOOK.</div>
+                <div className="font-display text-xl font-bold">{heroBanner.headline}</div>
                 <div className="font-mono text-[11px] text-neutral-400">
-                  Hero CTA: SHOP NOW // Live
+                  Hero CTA: {heroBanner.ctaLabel || "SHOP NOW"} // Live
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => showToast("Banner synced with Firestore via Seed", "info")}
+                onClick={() => setBannerModal(true)}
                 className="border border-[#404040] bg-[#202020] px-3 py-1.5 font-mono text-[10px] font-bold hover:border-[#d6ff00] hover:text-[#d6ff00]"
               >
                 EDIT
@@ -241,6 +281,95 @@ export function AdminMarketingClient({ initialTab = "MARKETING & CMS" }: { initi
             >
               {seeding ? "SEEDING FIRESTORE..." : "SEED FIRESTORE DATABASE NOW"}
             </button>
+          </div>
+        </div>
+      )}
+
+      {bannerModal && (
+        <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg border border-[#2e2e2e] bg-[#191919] p-6">
+            <div className="flex items-center justify-between border-b border-[#2e2e2e] pb-4">
+              <h2 className="font-display text-2xl font-bold">EDIT LIVE BANNERS</h2>
+              <button
+                type="button"
+                onClick={() => setBannerModal(false)}
+                className="border border-[#2e2e2e] p-1.5"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={(e) => void handleSaveBanners(e)} className="mt-4 space-y-4">
+              <div>
+                <label className="font-mono text-[10px] text-neutral-400">
+                  ANNOUNCEMENT BAR TEXT
+                </label>
+                <input
+                  required
+                  value={announcementText}
+                  onChange={(e) => setAnnouncementText(e.target.value)}
+                  className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-xs"
+                />
+              </div>
+              <div>
+                <label className="font-mono text-[10px] text-neutral-400">
+                  HERO HEADLINE
+                </label>
+                <input
+                  required
+                  value={heroBanner.headline}
+                  onChange={(e) =>
+                    setHeroBanner((p) => ({ ...p, headline: e.target.value }))
+                  }
+                  className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-display text-xl"
+                />
+              </div>
+              <div>
+                <label className="font-mono text-[10px] text-neutral-400">
+                  HERO SUBTEXT
+                </label>
+                <textarea
+                  rows={3}
+                  value={heroBanner.subtext || ""}
+                  onChange={(e) =>
+                    setHeroBanner((p) => ({ ...p, subtext: e.target.value }))
+                  }
+                  className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 text-xs"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-mono text-[10px] text-neutral-400">
+                    CTA LABEL
+                  </label>
+                  <input
+                    value={heroBanner.ctaLabel || ""}
+                    onChange={(e) =>
+                      setHeroBanner((p) => ({ ...p, ctaLabel: e.target.value }))
+                    }
+                    className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="font-mono text-[10px] text-neutral-400">
+                    CTA LINK
+                  </label>
+                  <input
+                    value={heroBanner.ctaHref || ""}
+                    onChange={(e) =>
+                      setHeroBanner((p) => ({ ...p, ctaHref: e.target.value }))
+                    }
+                    className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-xs"
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                className="w-full bg-[#d6ff00] py-3 font-mono text-xs font-bold text-[#101010]"
+              >
+                PUBLISH BANNERS LIVE
+              </button>
+            </form>
           </div>
         </div>
       )}

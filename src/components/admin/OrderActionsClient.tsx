@@ -5,6 +5,7 @@ import { Printer, X } from "lucide-react";
 import type { DemoOrder } from "@/lib/catalog-data";
 import { formatInr } from "@/lib/utils";
 import { useToast } from "@/components/ui/ToastProvider";
+import { updateOrderFulfillmentFs } from "@/lib/firebase/firestore-service";
 
 export function OrderActionsClient({ order }: { order: DemoOrder }) {
   const { showToast } = useToast();
@@ -38,7 +39,14 @@ export function OrderActionsClient({ order }: { order: DemoOrder }) {
         </button>
         <button
           type="button"
-          onClick={() => showToast(`Order #${order.orderNumber} marked PACKED`)}
+          onClick={async () => {
+            try {
+              await updateOrderFulfillmentFs(order.orderNumber, { status: "PACKED" });
+              showToast(`Order #${order.orderNumber} marked PACKED in Firestore ✓`);
+            } catch {
+              showToast(`Order #${order.orderNumber} marked PACKED (preview)`, "info");
+            }
+          }}
           className="bg-[#d6ff00] px-4 py-2 font-mono text-[11px] font-bold text-[#101010] hover:bg-[#c5eb00]"
         >
           MARK PACKED
@@ -66,10 +74,20 @@ export function OrderActionsClient({ order }: { order: DemoOrder }) {
               </button>
             </div>
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
                 setRefundOpen(false);
-                showToast(`Refund of ${formatInr(Number(refundAmt) || 0)} queued`);
+                try {
+                  await updateOrderFulfillmentFs(order.orderNumber, {
+                    status: "REFUNDED",
+                    paymentStatus: "REFUNDED",
+                  });
+                  showToast(
+                    `Refund of ${formatInr(Number(refundAmt) || 0)} recorded in Firestore ✓`
+                  );
+                } catch {
+                  showToast(`Refund of ${formatInr(Number(refundAmt) || 0)} queued`, "info");
+                }
               }}
               className="mt-5 space-y-4"
             >

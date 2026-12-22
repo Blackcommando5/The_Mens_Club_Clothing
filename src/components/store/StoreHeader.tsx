@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useCartStore } from "@/store/cart-store";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { listCmsBannersFs } from "@/lib/firebase/firestore-service";
 import { CartDrawer } from "@/components/store/CartDrawer";
 import { cn } from "@/lib/utils";
 
@@ -36,6 +37,9 @@ export function StoreHeader() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [announcement, setAnnouncement] = useState(
+    "DROP 04: OBSIDIAN ARCHIVE LIVE NOW // FREE EXPRESS SHIPPING OVER ₹2,499 // CODE: CLUB15"
+  );
 
   const items = useCartStore((s) => s.items);
   const wishlistSlugs = useCartStore((s) => s.wishlistSlugs);
@@ -43,6 +47,15 @@ export function StoreHeader() {
 
   useEffect(() => {
     setMounted(true);
+    let active = true;
+    void listCmsBannersFs().then((map) => {
+      if (active && map.ANNOUNCEMENT_BAR?.headline) {
+        setAnnouncement(map.ANNOUNCEMENT_BAR.headline);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const bagCount = mounted ? items.reduce((sum, i) => sum + i.quantity, 0) : 0;
@@ -60,9 +73,7 @@ export function StoreHeader() {
     <>
       {/* Top Announcement Bar */}
       <div className="bg-[#d6ff00] px-4 py-2 text-center font-mono text-[10px] font-bold tracking-[0.1em] text-[#101010] sm:text-xs">
-        <span className="hidden sm:inline">
-          DROP 04: OBSIDIAN ARCHIVE LIVE NOW // FREE EXPRESS SHIPPING OVER ₹2,499 // CODE: CLUB15
-        </span>
+        <span className="hidden sm:inline">{announcement}</span>
         <span className="sm:hidden">DROP 04 LIVE // FREE EXPRESS SHIPPING ₹2,499+</span>
       </div>
 

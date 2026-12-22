@@ -27,6 +27,41 @@ import {
   type DemoOrder,
 } from "@/lib/catalog-data";
 
+export interface SavedAddress {
+  id: string;
+  name: string;
+  line1: string;
+  city: string;
+  state: string;
+  pin: string;
+  phone: string;
+  isDefault: boolean;
+}
+
+export interface CmsBannerDoc {
+  slot: "ANNOUNCEMENT_BAR" | "HERO_MAIN";
+  headline: string;
+  subtext?: string;
+  ctaLabel?: string;
+  ctaHref?: string;
+  imageUrl?: string;
+  isLive: boolean;
+}
+
+export interface CustomerDirectoryRecord {
+  uid: string;
+  name: string;
+  email: string;
+  phone: string;
+  city: string;
+  tier: "BLACK_TIER" | "SILVER" | "MEMBER";
+  clubPoints: number;
+  notes?: string;
+  ordersCount: number;
+  ltvInr: number;
+  lastOrder: string;
+}
+
 export interface FirestoreReturnRecord {
   id: string;
   orderNo: string;
@@ -164,6 +199,23 @@ export async function listProductsFs(includeDrafts = false): Promise<CatalogProd
   } catch {
     return PRODUCTS;
   }
+}
+
+export async function getProductBySlugFs(slug: string): Promise<CatalogProduct | undefined> {
+  const db = getFirestoreDb();
+  if (!db) return PRODUCTS.find((p) => p.slug === slug);
+  try {
+    const snap = await getDocs(
+      query(collection(db, COLLECTIONS.products), where("slug", "==", slug))
+    );
+    if (!snap.empty) {
+      const d = snap.docs[0];
+      return { ...(d.data() as CatalogProduct), id: d.id };
+    }
+  } catch {
+    // fallback below
+  }
+  return PRODUCTS.find((p) => p.slug === slug);
 }
 
 export async function getProductByIdFs(id: string): Promise<CatalogProduct | undefined> {
@@ -324,6 +376,169 @@ export async function listOrdersFs(): Promise<DemoOrder[]> {
   } catch {
     return DEMO_ORDERS;
   }
+}
+
+export async function getOrderByNoFs(orderNumber: string): Promise<DemoOrder | undefined> {
+  const db = getFirestoreDb();
+  if (!db) return DEMO_ORDERS.find((o) => o.orderNumber === orderNumber);
+  try {
+    const snap = await getDoc(doc(db, COLLECTIONS.orders, orderNumber));
+    if (snap.exists()) return snap.data() as DemoOrder;
+  } catch {
+    // fallback below
+  }
+  return DEMO_ORDERS.find((o) => o.orderNumber === orderNumber);
+}
+
+export async function createOrderFs(order: DemoOrder & { userId?: string }): Promise<void> {
+  const db = getFirestoreDb();
+  if (!db) return;
+  await setDoc(doc(db, COLLECTIONS.orders, order.orderNumber), {
+    ...order,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function listUserOrdersFs(email?: string | null): Promise<DemoOrder[]> {
+  const db = getFirestoreDb();
+  if (!db || !email) return [];
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, COLLECTIONS.orders),
+        where("customerEmail", "==", email.trim().toLowerCase())
+      )
+    );
+    return snap.docs.map((d) => d.data() as DemoOrder);
+  } catch {
+    return [];
+  }
+}
+
+export async function updateOrderFulfillmentFs(
+  orderNumber: string,
+  patch: Partial<Pick<DemoOrder, "status" | "courier" | "awb" | "paymentStatus">> & {
+    internalNotes?: string;
+  }
+): Promise<void> {
+  const db = getFirestoreDb();
+  if (!db) return;
+  await setDoc(
+    doc(db, COLLECTIONS.orders, orderNumber),
+    { ...patch, updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+}
+
+export async function listUserReturnsFs(userId: string): Promise<FirestoreReturnRecord[]> {
+  const db = getFirestoreDb();
+  if (!db || !userId) return [];
+  try {
+    const snap = await getDocs(
+      query(collection(db, COLLECTIONS.returns), where("userId", "==", userId))
+    );
+    return snap.docs.map((d) => ({ ...(d.data() as FirestoreReturnRecord), id: d.id }));
+  } catch {
+    return [];
+  }
+}
+
+export async function listCmsBannersFs(): Promise<Record<string, CmsBannerDoc>> {
+  const db = getFirestoreDb();
+  if (!db) return {};
+  try {
+    const snap = await getDocs(collection(db, COLLECTIONS.cmsBanners));
+    const map: Record<string, CmsBannerDoc> = {};
+    for (const d of snap.docs) {
+      map[d.id] = d.data() as CmsBannerDoc;
+    }
+    return map;
+  } catch {
+    return {};
+  }
+}
+
+export async function saveCmsBannerFs(banner: CmsBannerDoc): Promise<void> {
+  const db = getFirestoreDb();
+  if (!db) throw new Error("Firebase Firestore is not configured.");
+  await setDoc(
+    doc(db, COLLECTIONS.cmsBanners, banner.slot),
+    { ...banner, updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+}
+
+export async function listUserAddressesFs(uid: string): Promise<SavedAddress[]> {
+  const db = getFirestoreDb();
+  if (!db || !uid) return [];
+  try {
+    const snap = await getDoc(doc(db, COLLECTIONS.users, uid));
+    const data = snap.data();
+    return Array.isArray(data?.addresses) ? (data.addresses as SavedAddress[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveUserAddressesFs(
+  uid: string,
+  addresses: SavedAddress[]
+): Promise<void> {
+  const db = getFirestoreDb();
+  if (!db || !uid) return;
+  await setDoc(
+    doc(db, COLLECTIONS.users, uid),
+    { addresses, updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+}
+
+export async function listCustomersFs(): Promise<CustomerDirectoryRecord[]> {
+  const db = getFirestoreDb();
+  if (!db) return [];
+  try {
+    const [usersSnap, ordersSnap] = await Promise.all([
+      getDocs(collection(db, COLLECTIONS.users)),
+      getDocs(collection(db, COLLECTIONS.orders)),
+    ]);
+    const orders = ordersSnap.docs.map((d) => d.data() as DemoOrder);
+    return usersSnap.docs.map((d) => {
+      const data = d.data();
+      const email = String(data.email ?? "").toLowerCase();
+      const userOrders = orders.filter((o) => o.customerEmail?.toLowerCase() === email);
+      const ltvInr = userOrders.reduce((s, o) => s + (o.totalInr || 0), 0);
+      const addresses = Array.isArray(data.addresses)
+        ? (data.addresses as SavedAddress[])
+        : [];
+      return {
+        uid: d.id,
+        name: String(data.name ?? "Club Member"),
+        email: String(data.email ?? ""),
+        phone: String(data.phone ?? ""),
+        city: addresses[0] ? `${addresses[0].city}, ${addresses[0].state}` : "India",
+        tier:
+          data.tier === "BLACK_TIER" || data.tier === "SILVER" ? data.tier : "MEMBER",
+        clubPoints: typeof data.clubPoints === "number" ? data.clubPoints : 0,
+        notes: typeof data.notes === "string" ? data.notes : "",
+        ordersCount: userOrders.length,
+        ltvInr,
+        lastOrder: userOrders[0]?.placedDate ?? "—",
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function updateCustomerNotesFs(uid: string, notes: string): Promise<void> {
+  const db = getFirestoreDb();
+  if (!db) return;
+  await setDoc(
+    doc(db, COLLECTIONS.users, uid),
+    { notes, updatedAt: serverTimestamp() },
+    { merge: true }
+  );
 }
 
 export async function updateOrderStatusFs(

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, Lock, Minus, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { computeCartTotals, useCartStore } from "@/store/cart-store";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { createOrderFs } from "@/lib/firebase/firestore-service";
 import { cn, formatInr, INDIAN_STATES } from "@/lib/utils";
 
 type Step = 1 | 2 | 3 | 4;
@@ -17,6 +19,7 @@ export default function CheckoutPage() {
   const [orderId, setOrderId] = useState("");
   const [placingOrder, setPlacingOrder] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const { user } = useAuth();
 
   // Address form (India)
   const [fullName, setFullName] = useState("");
@@ -142,6 +145,36 @@ export default function CheckoutPage() {
         });
         rzp.open();
         return;
+      }
+
+      // Persist order to Firestore when permitted (staff/signed-in)
+      try {
+        await createOrderFs({
+          orderNumber: data.orderNumber,
+          userId: user?.uid,
+          customerName: fullName.trim() || "Guest Buyer",
+          customerEmail: email.trim().toLowerCase(),
+          cityState: `${city.trim()}, ${stateName}`,
+          pinCode: pinCode.trim(),
+          phone: phone.trim(),
+          itemsSummary: items.map((i) => `${i.productName} (${i.size}) × ${i.quantity}`).join(", "),
+          itemCount: totals.itemCount,
+          subtotalInr: totals.subtotal,
+          discountInr: totals.discount,
+          shippingInr: totals.shipping,
+          gstInr: totals.gstIncluded,
+          totalInr: totals.total,
+          paymentMethod,
+          paymentStatus: paymentMethod === "COD" ? "PENDING" : "PAID",
+          status: "NEW",
+          placedDate: new Date().toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          }),
+        });
+      } catch {
+        // Firestore rules restrict direct client order writes; server Admin SDK handles in Sprint 8
       }
 
       // COD or safe test-mode confirmation when Razorpay env keys aren't added yet

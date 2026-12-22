@@ -4,11 +4,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Plus, Upload, X } from "lucide-react";
-import { DEMO_ORDERS } from "@/lib/catalog-data";
+import { DEMO_ORDERS, type DemoOrder } from "@/lib/catalog-data";
 import { cn, formatInr, INDIAN_STATES } from "@/lib/utils";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { createReturnRequestFs } from "@/lib/firebase/firestore-service";
+import {
+  createReturnRequestFs,
+  listUserAddressesFs,
+  listUserOrdersFs,
+  listUserReturnsFs,
+  saveUserAddressesFs,
+  type FirestoreReturnRecord,
+  type SavedAddress,
+} from "@/lib/firebase/firestore-service";
 import { uploadReturnProofImage } from "@/lib/firebase/storage-service";
 
 const TABS = [
@@ -38,18 +46,9 @@ export default function AccountPage() {
   const [proofUrl, setProofUrl] = useState<string | null>(null);
   const [proofUploading, setProofUploading] = useState(false);
   const [exchangeSubmitting, setExchangeSubmitting] = useState(false);
-  const [addresses, setAddresses] = useState([
-    {
-      id: "addr-1",
-      name: "Rohan Mehta",
-      line1: "402, Concrete Residency, Bandra West",
-      city: "Mumbai",
-      state: "Maharashtra",
-      pin: "400050",
-      phone: "+91 98201 44120",
-      isDefault: true,
-    },
-  ]);
+  const [addresses, setAddresses] = useState<SavedAddress[]>([]);
+  const [myOrders, setMyOrders] = useState<DemoOrder[]>([]);
+  const [myReturns, setMyReturns] = useState<FirestoreReturnRecord[]>([]);
   const [newAddr, setNewAddr] = useState({
     name: "",
     line1: "",
@@ -59,17 +58,45 @@ export default function AccountPage() {
     phone: "",
   });
 
-  const activeOrder = DEMO_ORDERS[0];
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void listUserAddressesFs(user.uid).then((rows) => {
+      if (active) setAddresses(rows);
+    });
+    void listUserOrdersFs(profile?.email || user.email).then((rows) => {
+      if (active) setMyOrders(rows);
+    });
+    void listUserReturnsFs(user.uid).then((rows) => {
+      if (active) setMyReturns(rows);
+    });
+    return () => {
+      active = false;
+    };
+  }, [user, profile?.email]);
 
-  function handleSaveAddress(e: React.FormEvent) {
+  const activeOrder = myOrders[0] ?? DEMO_ORDERS[0];
+
+  async function handleSaveAddress(e: React.FormEvent) {
     e.preventDefault();
-    setAddresses((prev) => [
-      ...prev,
-      { id: `addr-${Date.now()}`, ...newAddr, isDefault: false },
-    ]);
+    if (!user) return;
+    const next: SavedAddress[] = [
+      ...addresses,
+      {
+        id: `addr-${Date.now()}`,
+        ...newAddr,
+        isDefault: addresses.length === 0,
+      },
+    ];
+    setAddresses(next);
     setNewAddr({ name: "", line1: "", city: "", state: "Karnataka", pin: "", phone: "" });
     setAddrModalOpen(false);
-    showToast("New Indian delivery address saved");
+    try {
+      await saveUserAddressesFs(user.uid, next);
+      showToast("Delivery address saved to Firestore ✓");
+    } catch {
+      showToast("Address added locally", "info");
+    }
   }
 
   if (loading || !user) {
@@ -145,9 +172,9 @@ export default function AccountPage() {
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {[
-              { label: "ACTIVE ORDERS", value: "2", accent: true },
+              { label: "YOUR ORDERS", value: String(myOrders.length), accent: true },
               { label: "CLUB POINTS", value: String(profile?.clubPoints ?? 0) },
-              { label: "EASY SIZE EXCHANGE", value: "7 DAYS" },
+              { label: "EXCHANGE REQUESTS", value: String(myReturns.length) },
             ].map((k) => (
               <div key={k.label} className="border border-[#2e2e2e] bg-[#191919] p-5">
                 <p className="font-mono text-[11px] text-neutral-400">{k.label}</p>
