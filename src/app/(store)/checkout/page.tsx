@@ -15,6 +15,8 @@ export default function CheckoutPage() {
   const [promoInput, setPromoInput] = useState("");
   const [promoMsg, setPromoMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [orderId, setOrderId] = useState("");
+  const [placingOrder, setPlacingOrder] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   // Address form (India)
   const [fullName, setFullName] = useState("");
@@ -47,11 +49,110 @@ export default function CheckoutPage() {
     if (res.ok) setPromoInput("");
   }
 
-  function handlePlaceOrder() {
-    const newNo = `TMC-${Math.floor(9100 + Math.random() * 899)}`;
-    setOrderId(newNo);
-    setStep(4);
-    clearCart();
+  async function handlePlaceOrder() {
+    setCheckoutError(null);
+    setPlacingOrder(true);
+    try {
+      const res = await fetch("/api/checkout/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: items.map((i) => ({
+            variantSku: i.variantSku,
+            productSlug: i.productSlug,
+            quantity: i.quantity,
+          })),
+          couponCode,
+          paymentMethod,
+          customer: {
+            fullName: fullName.trim() || "Rohan Mehta",
+            phone: phone.replace(/\D/g, "").slice(-10),
+            email: email.trim(),
+            addressLine1: address.trim(),
+            city: city.trim(),
+            state: stateName,
+            pinCode: pinCode.trim(),
+          },
+        }),
+      });
+
+      const data = (await res.json()) as {
+        ok: boolean;
+        mode?: "COD" | "RAZORPAY" | "TEST_SIMULATED";
+        orderNumber?: string;
+        keyId?: string;
+        razorpayOrderId?: string;
+        amountPaise?: number;
+        error?: string;
+      };
+
+      if (!res.ok || !data.ok || !data.orderNumber) {
+        setCheckoutError(data.error || "Unable to create order. Please check details.");
+        return;
+      }
+
+      if (data.mode === "RAZORPAY" && data.razorpayOrderId && data.keyId) {
+        // Dynamically load Razorpay Checkout JS
+        await new Promise<void>((resolve, reject) => {
+          const existing = document.querySelector("script[src='https://checkout.razorpay.com/v1/checkout.js']");
+          if (existing) return resolve();
+          const s = document.createElement("script");
+          s.src = "https://checkout.razorpay.com/v1/checkout.js";
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error("Could not load Razorpay Checkout."));
+          document.body.appendChild(s);
+        });
+
+        type RzpResponse = {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        };
+        const RzpCtor = (window as unknown as {
+          Razorpay: new (opts: Record<string, unknown>) => { open: () => void };
+        }).Razorpay;
+
+        const rzp = new RzpCtor({
+          key: data.keyId,
+          amount: data.amountPaise,
+          currency: "INR",
+          name: "THE_MENS_CLUB",
+          description: `Order #${data.orderNumber}`,
+          order_id: data.razorpayOrderId,
+          prefill: {
+            name: fullName,
+            email,
+            contact: phone,
+          },
+          theme: { color: "#D6FF00" },
+          handler: async (resp: RzpResponse) => {
+            const verifyRes = await fetch("/api/checkout/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ...resp, orderNumber: data.orderNumber }),
+            });
+            if (verifyRes.ok) {
+              setOrderId(data.orderNumber ?? "");
+              setStep(4);
+              clearCart();
+            } else {
+              setCheckoutError("Payment signature verification failed. Contact concierge.");
+            }
+          },
+        });
+        rzp.open();
+        return;
+      }
+
+      // COD or safe test-mode confirmation when Razorpay env keys aren't added yet
+      setOrderId(data.orderNumber);
+      setStep(4);
+      clearCart();
+    } catch (err) {
+      setCheckoutError(err instanceof Error ? err.message : "Checkout failed.");
+    } finally {
+      setPlacingOrder(false);
+    }
   }
 
   const steps = [
@@ -356,9 +457,14 @@ export default function CheckoutPage() {
                     </button>
                   ))}
                 </div>
+                {checkoutError && (
+                  <div className="border border-[#ef4444]/60 bg-[#ef4444]/10 p-3 font-mono text-[11px] text-[#ef4444]">
+                    {checkoutError}
+                  </div>
+                )}
                 <div className="flex items-center gap-2 border border-[#2e2e2e] bg-[#101010] p-3 font-mono text-[11px] text-neutral-400">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-[#d6ff00]" />
-                  Demo mode active: Razorpay live keys can be added in `.env` during Phase 2 deployment.
+                  Server-verified INR pricing &amp; GST. Set RAZORPAY_KEY_ID / SECRET in App Hosting to activate live UPI/Card payments.
                 </div>
                 <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-between">
                   <button
@@ -370,10 +476,13 @@ export default function CheckoutPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={handlePlaceOrder}
-                    className="bg-[#d6ff00] px-8 py-3.5 font-mono text-xs font-bold text-[#101010] hover:bg-[#c5eb00]"
+                    disabled={placingOrder}
+                    onClick={() => void handlePlaceOrder()}
+                    className="bg-[#d6ff00] px-8 py-3.5 font-mono text-xs font-bold text-[#101010] hover:bg-[#c5eb00] disabled:opacity-60"
                   >
-                    PLACE ORDER ({formatInr(totals.total)})
+                    {placingOrder
+                      ? "PROCESSING..."
+                      : `PLACE ORDER (${formatInr(totals.total)})`}
                   </button>
                 </div>
               </div>

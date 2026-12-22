@@ -87,18 +87,19 @@ export function ProductDetailClient({ product }: { product: CatalogProduct }) {
     }
   }
 
-  function checkPinCode(e: React.FormEvent) {
+  async function checkPinCode(e: React.FormEvent) {
     e.preventDefault();
-    if (!/^[1-9][0-9]{5}$/.test(pinCode.trim())) {
-      setPinStatus("Enter a valid 6-digit Indian PIN code (e.g., 400050).");
-      return;
+    try {
+      const res = await fetch("/api/pincode/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pinCode: pinCode.trim() }),
+      });
+      const data = (await res.json()) as { message?: string };
+      setPinStatus(data.message || "Enter a valid 6-digit Indian PIN code (e.g., 400050).");
+    } catch {
+      setPinStatus("Unable to check PIN code right now. Please retry.");
     }
-    const metro = ["1", "4", "5", "6"].includes(pinCode.trim()[0]);
-    setPinStatus(
-      metro
-        ? `Express delivery in 2–3 business days to ${pinCode}. COD & UPI eligible.`
-        : `Standard delivery in 4–6 business days to ${pinCode}. COD & UPI eligible.`
-    );
   }
 
   return (
