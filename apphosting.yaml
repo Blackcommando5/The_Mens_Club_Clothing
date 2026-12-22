@@ -9,6 +9,13 @@ runConfig:
   memoryMiB: 512
 
 env:
+  # Live production domain (India / INR)
+  - variable: NEXT_PUBLIC_SITE_URL
+    value: https://www.themensclubclothing.shop
+    availability:
+      - BUILD
+      - RUNTIME
+
   # Non-secret storefront defaults (India / INR)
   - variable: NEXT_PUBLIC_CURRENCY
     value: INR

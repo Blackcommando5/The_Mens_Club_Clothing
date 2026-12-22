@@ -1,8 +1,7 @@
 import type { MetadataRoute } from "next";
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://the-mens-club-web--the-mens-club-clothing.asia-southeast1.hosted.app";
+  process.env.NEXT_PUBLIC_SITE_URL || "https://www.themensclubclothing.shop";
 
 export default function robots(): MetadataRoute.Robots {
   return {
