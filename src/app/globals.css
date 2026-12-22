@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-bg-canvas: #101010;
+  --color-bg-sidebar: #191919;
+  --color-bg-card: #202020;
+  --color-bg-elevated: #282828;
+  --color-border-subtle: #2e2e2e;
+  --color-border-strong: #404040;
+  --color-accent: #d6ff00;
+  --color-accent-hover: #c5eb00;
+  --color-fg-primary: #ffffff;
+  --color-fg-secondary: #a3a3a3;
+  --color-fg-muted: #737373;
+  --color-status-green: #22c55e;
+  --color-status-amber: #f59e0b;
+  --color-status-red: #ef4444;
+
+  --font-display: var(--font-oswald), "Barlow Condensed", Impact, sans-serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  background-color: #101010;
+  color: #ffffff;
+}
+
+* {
+  border-color: #2e2e2e;
+}
+
+html,
+body {
+  background-color: #101010;
+  color: #ffffff;
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: var(--font-oswald), "Barlow Condensed", Impact, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+
+/* Crisp dark scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #101010;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2e2e2e;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #404040;
+}
+
+/* Hide scrollbars on horizontal mobile chip rails */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

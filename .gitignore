@@ -1,0 +1,32 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js build output
+/.next/
+/out/
+/build
+
+# TypeScript cache
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment variables & secrets (keep .env.example)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Firebase debug logs & local cache
+firebase-debug.log*
+firestore-debug.log*
+.firebase/
+
+# Large reference design mockups (52 MB raw PNG exports)
+/design/mockups/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+*.pem

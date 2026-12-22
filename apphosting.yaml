@@ -1,0 +1,69 @@
+# Firebase App Hosting configuration for THE_MENS_CLUB (Next.js 15 App Router)
+# Docs: https://firebase.google.com/docs/app-hosting/configure
+
+runConfig:
+  minInstances: 0
+  maxInstances: 10
+  concurrency: 80
+  cpu: 1
+  memoryMiB: 512
+
+env:
+  # Non-secret storefront defaults (India / INR)
+  - variable: NEXT_PUBLIC_CURRENCY
+    value: INR
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_CURRENCY_SYMBOL
+    value: "₹"
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_FREE_SHIPPING_THRESHOLD
+    value: "2499"
+    availability:
+      - BUILD
+      - RUNTIME
+
+  # Public Firebase project identifiers (safe to share at build + runtime)
+  # Add NEXT_PUBLIC_FIREBASE_API_KEY and all server secrets (RAZORPAY_*, RESEND_*, etc.)
+  # in Firebase Console -> App Hosting -> Backend -> Settings -> Environment variables
+  # or Google Cloud Secret Manager (never commit private secrets to Git).
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: the-mens-club-clothing.firebaseapp.com
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: the-mens-club-clothing
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    value: the-mens-club-clothing.firebasestorage.app
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+    value: "155961864338"
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: "1:155961864338:web:e739ef82a999bf162eb64b"
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID
+    value: G-77V3JW8MMM
+    availability:
+      - BUILD
+      - RUNTIME

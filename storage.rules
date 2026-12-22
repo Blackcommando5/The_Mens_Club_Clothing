@@ -1,0 +1,24 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Public garment photography (uploads restricted to authenticated users; lock further to custom claims in production)
+    match /products/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn() && request.resource.size < 8 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+    }
+
+    match /editorial/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn() && request.resource.size < 8 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+    }
+
+    // Return / exchange proof photos scoped by user ID
+    match /returns/{userId}/{fileName} {
+      allow read, write: if isSignedIn() && request.auth.uid == userId && request.resource.size < 5 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+    }
+  }
+}

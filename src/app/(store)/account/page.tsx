@@ -1,0 +1,425 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { Plus, X } from "lucide-react";
+import { DEMO_ORDERS } from "@/lib/catalog-data";
+import { cn, formatInr, INDIAN_STATES } from "@/lib/utils";
+import { useToast } from "@/components/ui/ToastProvider";
+
+const TABS = [
+  "OVERVIEW & PROFILE",
+  "ORDERS & TRACKING",
+  "SAVED ADDRESSES",
+  "SIZE EXCHANGES",
+  "CLUB POINTS",
+] as const;
+
+export default function AccountPage() {
+  const { showToast } = useToast();
+  const [tab, setTab] = useState<(typeof TABS)[number]>("OVERVIEW & PROFILE");
+  const [addrModalOpen, setAddrModalOpen] = useState(false);
+  const [exchangeModalOpen, setExchangeModalOpen] = useState(false);
+  const [addresses, setAddresses] = useState([
+    {
+      id: "addr-1",
+      name: "Rohan Mehta",
+      line1: "402, Concrete Residency, Bandra West",
+      city: "Mumbai",
+      state: "Maharashtra",
+      pin: "400050",
+      phone: "+91 98201 44120",
+      isDefault: true,
+    },
+  ]);
+  const [newAddr, setNewAddr] = useState({
+    name: "",
+    line1: "",
+    city: "",
+    state: "Karnataka",
+    pin: "",
+    phone: "",
+  });
+
+  const activeOrder = DEMO_ORDERS[0];
+
+  function handleSaveAddress(e: React.FormEvent) {
+    e.preventDefault();
+    setAddresses((prev) => [
+      ...prev,
+      { id: `addr-${Date.now()}`, ...newAddr, isDefault: false },
+    ]);
+    setNewAddr({ name: "", line1: "", city: "", state: "Karnataka", pin: "", phone: "" });
+    setAddrModalOpen(false);
+    showToast("New Indian delivery address saved");
+  }
+
+  return (
+    <div className="mx-auto max-w-[1440px] px-4 py-10 lg:px-8 lg:py-12">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[260px_1fr]">
+        {/* Sidebar */}
+        <aside className="border border-[#2e2e2e] bg-[#191919] p-5">
+          <p className="font-mono text-[10px] font-bold tracking-widest text-[#d6ff00]">
+            BLACK TIER MEMBER
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-bold">ROHAN MEHTA</h1>
+          <p className="font-mono text-xs text-neutral-400">rohan.mehta@example.in</p>
+
+          <nav className="no-scrollbar mt-6 flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
+            {TABS.map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTab(t)}
+                className={cn(
+                  "shrink-0 border-l-2 px-3 py-2.5 text-left font-mono text-xs font-semibold transition",
+                  tab === t
+                    ? "border-[#d6ff00] bg-[#202020] text-white"
+                    : "border-transparent text-neutral-400 hover:text-white"
+                )}
+              >
+                {t}
+              </button>
+            ))}
+          </nav>
+
+          <div className="mt-5 space-y-2">
+            <Link
+              href="/wishlist"
+              className="block border border-[#2e2e2e] bg-[#101010] px-3 py-2.5 text-center font-mono text-xs font-bold text-[#d6ff00] hover:border-[#d6ff00]"
+            >
+              OPEN WISHLIST
+            </Link>
+            <Link
+              href="/login"
+              className="block border border-[#2e2e2e] bg-[#101010] px-3 py-2 text-center font-mono text-[11px] text-neutral-400 hover:text-white"
+            >
+              SIGN OUT
+            </Link>
+          </div>
+        </aside>
+
+        {/* Main Content */}
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {[
+              { label: "ACTIVE ORDERS", value: "2", accent: true },
+              { label: "CLUB POINTS", value: "2,450" },
+              { label: "EASY SIZE EXCHANGE", value: "7 DAYS" },
+            ].map((k) => (
+              <div key={k.label} className="border border-[#2e2e2e] bg-[#191919] p-5">
+                <p className="font-mono text-[11px] text-neutral-400">{k.label}</p>
+                <div
+                  className={cn(
+                    "mt-2 font-display text-4xl font-bold",
+                    k.accent ? "text-[#d6ff00]" : "text-white"
+                  )}
+                >
+                  {k.value}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {(tab === "OVERVIEW & PROFILE" || tab === "ORDERS & TRACKING") && (
+            <>
+              <div className="border border-[#2e2e2e] bg-[#191919] p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-mono text-xs font-bold text-[#d6ff00]">
+                      ORDER #{activeOrder.orderNumber}
+                    </p>
+                    <h2 className="mt-1 font-display text-3xl font-bold">
+                      IN TRANSIT — {activeOrder.courier?.toUpperCase()}
+                    </h2>
+                  </div>
+                  <span className="border border-[#d6ff00]/60 bg-[#101010] px-3 py-1.5 font-mono text-[11px] text-[#d6ff00]">
+                    AWB: {activeOrder.awb}
+                  </span>
+                </div>
+                <div className="mt-6 grid grid-cols-4 gap-2">
+                  {["PLACED", "PACKED", "SHIPPED", "DELIVERED"].map((stepLabel, idx) => (
+                    <div key={stepLabel}>
+                      <div
+                        className={cn(
+                          "h-1.5 w-full",
+                          idx <= 2 ? "bg-[#d6ff00]" : "bg-[#2e2e2e]"
+                        )}
+                      />
+                      <div
+                        className={cn(
+                          "mt-2 font-mono text-[10px] font-bold sm:text-xs",
+                          idx <= 2 ? "text-[#d6ff00]" : "text-neutral-500"
+                        )}
+                      >
+                        {stepLabel}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border border-[#2e2e2e] bg-[#191919] p-6">
+                <h2 className="font-display text-2xl font-bold">RECENT ORDERS</h2>
+                <div className="mt-4 divide-y divide-[#2e2e2e]">
+                  {DEMO_ORDERS.slice(0, 3).map((ord) => (
+                    <div
+                      key={ord.orderNumber}
+                      className="flex flex-wrap items-center justify-between gap-3 py-4"
+                    >
+                      <div>
+                        <div className="font-mono text-xs font-bold text-white">
+                          #{ord.orderNumber} // {ord.itemsSummary}
+                        </div>
+                        <div className="mt-1 font-mono text-[11px] text-neutral-400">
+                          {ord.placedDate} • {ord.paymentMethod} • {ord.cityState}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-sm font-bold">
+                          {formatInr(ord.totalInr)}
+                        </span>
+                        <span className="border border-[#22c55e]/50 bg-[#101010] px-2.5 py-1 font-mono text-[10px] font-bold text-[#22c55e]">
+                          {ord.status}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {tab === "SAVED ADDRESSES" && (
+            <div className="border border-[#2e2e2e] bg-[#191919] p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-display text-2xl font-bold">SAVED INDIA ADDRESSES</h2>
+                <button
+                  type="button"
+                  onClick={() => setAddrModalOpen(true)}
+                  className="flex items-center gap-1.5 bg-[#d6ff00] px-4 py-2 font-mono text-xs font-bold text-[#101010]"
+                >
+                  <Plus className="h-3.5 w-3.5" /> ADD ADDRESS
+                </button>
+              </div>
+              <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+                {addresses.map((a) => (
+                  <div
+                    key={a.id}
+                    className={cn(
+                      "border bg-[#101010] p-4 font-mono text-xs",
+                      a.isDefault ? "border-[#d6ff00]/50" : "border-[#2e2e2e]"
+                    )}
+                  >
+                    {a.isDefault && (
+                      <span className="bg-[#d6ff00] px-2 py-0.5 text-[10px] font-bold text-[#101010]">
+                        DEFAULT
+                      </span>
+                    )}
+                    <p className="mt-2 font-sans text-sm font-semibold text-white">
+                      {a.name}
+                    </p>
+                    <p className="mt-1 text-neutral-400">
+                      {a.line1}
+                      <br />
+                      {a.city}, {a.state} — {a.pin}
+                      <br />
+                      {a.phone}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {tab === "SIZE EXCHANGES" && (
+            <div className="border border-[#2e2e2e] bg-[#191919] p-6">
+              <h2 className="font-display text-2xl font-bold">
+                7-DAY FREE SIZE EXCHANGE
+              </h2>
+              <p className="mt-2 max-w-xl text-sm text-neutral-400">
+                Need a looser tee, smaller waist, or longer jacket? Select your delivered
+                order to lock your replacement size and book a free reverse pickup across
+                India.
+              </p>
+              <button
+                type="button"
+                onClick={() => setExchangeModalOpen(true)}
+                className="mt-5 bg-[#d6ff00] px-6 py-3 font-mono text-xs font-bold text-[#101010]"
+              >
+                REQUEST SIZE EXCHANGE
+              </button>
+            </div>
+          )}
+
+          {tab === "CLUB POINTS" && (
+            <div className="border border-[#2e2e2e] bg-[#191919] p-6">
+              <h2 className="font-display text-2xl font-bold">
+                CLUB POINTS LEDGER // 2,450 PTS
+              </h2>
+              <p className="mt-1 text-xs text-neutral-400">
+                Earn 10 pts per ₹100 spent. Redeem 500 pts = ₹250 off at checkout.
+              </p>
+              <div className="mt-5 divide-y divide-[#2e2e2e] font-mono text-xs">
+                {[
+                  { label: "Order #TMC-9048 (Drop 04)", date: "19 Dec 2026", pts: "+467" },
+                  { label: "Order #TMC-9046 (Monolith Overshirt)", date: "14 Dec 2026", pts: "+430" },
+                  { label: "Redeemed on #TMC-8991", date: "02 Dec 2026", pts: "-500" },
+                  { label: "Black Tier Welcome Bonus", date: "12 Nov 2026", pts: "+1,000" },
+                ].map((row) => (
+                  <div key={row.label} className="flex items-center justify-between py-3.5">
+                    <div>
+                      <div className="text-white">{row.label}</div>
+                      <div className="text-[10px] text-neutral-500">{row.date}</div>
+                    </div>
+                    <span
+                      className={cn(
+                        "font-bold",
+                        row.pts.startsWith("+") ? "text-[#d6ff00]" : "text-[#ef4444]"
+                      )}
+                    >
+                      {row.pts}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Add Address Modal */}
+      {addrModalOpen && (
+        <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg border border-[#2e2e2e] bg-[#191919] p-6">
+            <div className="flex items-center justify-between border-b border-[#2e2e2e] pb-4">
+              <h2 className="font-display text-2xl font-bold">ADD INDIA ADDRESS</h2>
+              <button
+                type="button"
+                onClick={() => setAddrModalOpen(false)}
+                className="border border-[#2e2e2e] p-1.5"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveAddress} className="mt-4 grid grid-cols-2 gap-3">
+              <input
+                required
+                placeholder="Full Name"
+                value={newAddr.name}
+                onChange={(e) => setNewAddr({ ...newAddr, name: e.target.value })}
+                className="col-span-2 border border-[#404040] bg-[#101010] px-3 py-2 text-sm"
+              />
+              <input
+                required
+                placeholder="Flat / Street Address"
+                value={newAddr.line1}
+                onChange={(e) => setNewAddr({ ...newAddr, line1: e.target.value })}
+                className="col-span-2 border border-[#404040] bg-[#101010] px-3 py-2 text-sm"
+              />
+              <input
+                required
+                placeholder="City"
+                value={newAddr.city}
+                onChange={(e) => setNewAddr({ ...newAddr, city: e.target.value })}
+                className="border border-[#404040] bg-[#101010] px-3 py-2 text-sm"
+              />
+              <select
+                value={newAddr.state}
+                onChange={(e) => setNewAddr({ ...newAddr, state: e.target.value })}
+                className="border border-[#404040] bg-[#101010] px-3 py-2 text-sm"
+              >
+                {INDIAN_STATES.map((st) => (
+                  <option key={st}>{st}</option>
+                ))}
+              </select>
+              <input
+                required
+                maxLength={6}
+                placeholder="PIN Code"
+                value={newAddr.pin}
+                onChange={(e) => setNewAddr({ ...newAddr, pin: e.target.value.replace(/\D/g, "") })}
+                className="border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-sm"
+              />
+              <input
+                required
+                placeholder="+91 Mobile"
+                value={newAddr.phone}
+                onChange={(e) => setNewAddr({ ...newAddr, phone: e.target.value })}
+                className="border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-sm"
+              />
+              <button
+                type="submit"
+                className="col-span-2 mt-2 bg-[#d6ff00] py-3 font-mono text-xs font-bold text-[#101010]"
+              >
+                SAVE ADDRESS
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Size Exchange Modal */}
+      {exchangeModalOpen && (
+        <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg border border-[#2e2e2e] bg-[#191919] p-6">
+            <div className="flex items-center justify-between border-b border-[#2e2e2e] pb-4">
+              <h2 className="font-display text-2xl font-bold">BOOK SIZE EXCHANGE</h2>
+              <button
+                type="button"
+                onClick={() => setExchangeModalOpen(false)}
+                className="border border-[#2e2e2e] p-1.5"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setExchangeModalOpen(false);
+                showToast("Size exchange #EXC-304 requested! Pickup scheduled");
+              }}
+              className="mt-4 space-y-4"
+            >
+              <div>
+                <label className="font-mono text-[10px] text-neutral-400">ORDER</label>
+                <select className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-xs">
+                  <option>#TMC-9046 — Monolith Heavy Wool Overshirt (L)</option>
+                  <option>#TMC-9048 — Obsidian 420GSM Box Tee (L)</option>
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-mono text-[10px] text-neutral-400">
+                    REPLACEMENT SIZE
+                  </label>
+                  <select className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-xs">
+                    <option>M</option>
+                    <option>XL</option>
+                    <option>S</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="font-mono text-[10px] text-neutral-400">REASON</label>
+                  <select className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 text-xs">
+                    <option>Too large / boxy</option>
+                    <option>Too tight</option>
+                    <option>Length issue</option>
+                  </select>
+                </div>
+              </div>
+              <button
+                type="submit"
+                className="w-full bg-[#d6ff00] py-3 font-mono text-xs font-bold text-[#101010]"
+              >
+                CONFIRM FREE REVERSE PICKUP
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

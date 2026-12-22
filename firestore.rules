@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isStaff() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in [
+          'SUPER_ADMIN', 'MERCHANDISER', 'WAREHOUSE', 'SUPPORT', 'ANALYST'
+        ];
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'SUPER_ADMIN';
+    }
+
+    // Public catalog & editorial content
+    match /categories/{id} {
+      allow read: if true;
+      allow write: if isStaff();
+    }
+
+    match /products/{id} {
+      allow read: if resource.data.status == 'PUBLISHED' || isStaff();
+      allow write: if isStaff();
+    }
+
+    match /journalPosts/{id} {
+      allow read: if resource.data.isPublished == true || isStaff();
+      allow write: if isStaff();
+    }
+
+    match /cmsBanners/{id} {
+      allow read: if true;
+      allow write: if isStaff();
+    }
+
+    match /reviews/{id} {
+      allow read: if resource.data.status == 'APPROVED' || isStaff();
+      allow create: if isSignedIn();
+      allow update, delete: if isStaff();
+    }
+
+    // User profile & private subcollections
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isStaff());
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isSignedIn() && (
+        (request.auth.uid == userId && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role'])) ||
+        isSuperAdmin()
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    // Orders (created/verified via server Admin SDK)
+    match /orders/{orderId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isStaff());
+      allow write: if isStaff();
+    }
+
+    // Size exchanges & returns
+    match /returns/{returnId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isStaff());
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isStaff();
+    }
+
+    // Support tickets
+    match /tickets/{ticketId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isStaff());
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && (resource.data.userId == request.auth.uid || isStaff());
+    }
+
+    // Public capture forms (write-only for public)
+    match /newsletterSubscribers/{id} {
+      allow create: if true;
+      allow read, update, delete: if isStaff();
+    }
+
+    match /restockAlerts/{id} {
+      allow create: if true;
+      allow read, update, delete: if isStaff();
+    }
+
+    // Admin-only collections
+    match /coupons/{id} {
+      allow read, write: if isStaff();
+    }
+
+    match /auditLogs/{id} {
+      allow read: if isSuperAdmin();
+      allow write: if false; // Server Admin SDK only
+    }
+  }
+}

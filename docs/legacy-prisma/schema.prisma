@@ -1,0 +1,561 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// ENUMS — INDIA MEN'S CLOTHING PLATFORM (THE_MENS_CLUB)
+// ============================================================
+
+enum UserRole {
+  CUSTOMER
+  SUPER_ADMIN
+  MERCHANDISER
+  WAREHOUSE
+  SUPPORT
+  ANALYST
+}
+
+enum SizeSystem {
+  ALPHA // XS, S, M, L, XL, XXL (tees, shirts, overshirts, jackets)
+  WAIST // 28, 30, 32, 34, 36, 38 (denim, baggy jeans, cargos, joggers)
+}
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum OrderStatus {
+  NEW
+  CONFIRMED
+  PROCESSING
+  PACKED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  RETURNED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  UPI
+  CARD
+  NET_BANKING
+  COD
+}
+
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum ReturnType {
+  SIZE_EXCHANGE
+  RETURN_REFUND
+}
+
+enum ReturnStatus {
+  REQUESTED
+  APPROVED
+  PICKUP_SCHEDULED
+  RECEIVED
+  COMPLETED
+  REJECTED
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FLAT_INR
+  FREE_SHIPPING
+}
+
+enum LoyaltyTier {
+  MEMBER
+  SILVER
+  BLACK_TIER
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  HIDDEN
+}
+
+enum FitFeedback {
+  RUNS_SMALL
+  TRUE_TO_SIZE
+  RUNS_LARGE
+}
+
+// ============================================================
+// USERS, AUTH, ADDRESSES & LOYALTY
+// ============================================================
+
+model User {
+  id           String      @id @default(cuid())
+  email        String      @unique
+  phone        String?     @unique // +91XXXXXXXXXX
+  name         String
+  passwordHash String?
+  role         UserRole    @default(CUSTOMER)
+  tier         LoyaltyTier @default(MEMBER)
+  clubPoints   Int         @default(0)
+  isActive     Boolean     @default(true)
+  notes        String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  addresses      Address[]
+  cart           Cart?
+  wishlistItems  WishlistItem[]
+  orders         Order[]
+  reviews        Review[]
+  tickets        SupportTicket[]
+  loyaltyEntries LoyaltyEntry[]
+  restockAlerts  RestockAlert[]
+  auditLogs      AuditLog[]
+}
+
+model Address {
+  id           String   @id @default(cuid())
+  userId       String
+  fullName     String
+  phone        String // 10-digit Indian mobile
+  addressLine1 String
+  addressLine2 String?
+  landmark     String?
+  city         String
+  state        String // e.g., Maharashtra, Karnataka, Delhi
+  pinCode      String // 6-digit Indian PIN
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model LoyaltyEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  orderId   String?
+  points    Int // positive = earned, negative = redeemed
+  reason    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ============================================================
+// CATALOG — MEN'S CLOTHING ONLY (CATEGORIES, DROPS, PRODUCTS)
+// ============================================================
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  groupName   String // TOPS | BOTTOMS | OUTERWEAR
+  description String?
+  sizeSystem  SizeSystem @default(ALPHA)
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  products    Product[]
+}
+
+model Collection {
+  id          String    @id @default(cuid())
+  name        String    @unique // e.g., "Drop 04 — Obsidian Archive"
+  slug        String    @unique
+  tagline     String?
+  isLive      Boolean   @default(true)
+  earlyAccess DateTime? // Club 24h early access start
+  launchAt    DateTime?
+  products    Product[]
+}
+
+model Product {
+  id               String        @id @default(cuid())
+  name             String
+  slug             String        @unique
+  masterSku        String        @unique // Canonical e.g., TMC-TEE-001
+  barcode          String?
+  description      String
+  fit              String // Boxy Oversized, Wide Leg, Relaxed, Regular
+  fabric           String // 100% Organic 420GSM Combed Cotton
+  finish           String? // Enzyme-washed matte finish
+  careInstructions String?
+  modelInfo        String? // Model is 6'1" wearing Size L
+  badge            String? // NEW DROP | LIMITED | BESTSELLER
+  hsnCode          String        @default("6109") // Indian Apparel HSN
+  gstRatePercent   Int           @default(12) // 5% (<= ₹1000) or 12% (> ₹1000)
+  sellingPriceInr  Int // Whole INR (e.g., 2499)
+  compareAtInr     Int? // MRP strikethrough
+  costPriceInr     Int? // Admin margin tracking
+  weightGrams      Int           @default(450)
+  sizeSystem       SizeSystem    @default(ALPHA)
+  status           ProductStatus @default(DRAFT)
+  tags             String[]
+  metaTitle        String?
+  metaDescription  String?
+  categoryId       String
+  collectionId     String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  category   Category         @relation(fields: [categoryId], references: [id])
+  collection Collection?      @relation(fields: [collectionId], references: [id])
+  media      ProductMedia[]
+  variants   ProductVariant[]
+  reviews    Review[]
+
+  @@index([categoryId, status])
+  @@index([collectionId])
+}
+
+model ProductMedia {
+  id        String  @id @default(cuid())
+  productId String
+  url       String
+  altText   String?
+  sortOrder Int     @default(0)
+  isPrimary Boolean @default(false)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model ProductVariant {
+  id                String  @id @default(cuid())
+  productId         String
+  sku               String  @unique // e.g., TMC-TEE-001-OBS-L
+  colorName         String // Washed Obsidian, Matte Black
+  colorHex          String // #242424
+  size              String // XS..XXL or 28..38
+  priceOverrideInr  Int?
+  stockQty          Int     @default(0)
+  lowStockThreshold Int     @default(5)
+  isActive          Boolean @default(true)
+
+  product       Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  cartItems     CartItem[]
+  wishlistItems WishlistItem[]
+  orderItems    OrderItem[]
+  restockAlerts RestockAlert[]
+  adjustments   StockAdjustment[]
+
+  @@unique([productId, colorName, size])
+  @@index([stockQty])
+}
+
+model StockAdjustment {
+  id         String   @id @default(cuid())
+  variantId  String
+  delta      Int // +50 restock, -1 damaged
+  reason     String // RESTOCK | ORDER | RETURN | DAMAGE | MANUAL
+  note       String?
+  actorId    String?
+  createdAt  DateTime @default(now())
+
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([variantId])
+}
+
+// ============================================================
+// CART, WISHLIST & RESTOCK ALERTS
+// ============================================================
+
+model Cart {
+  id         String     @id @default(cuid())
+  userId     String?    @unique
+  guestToken String?    @unique
+  couponCode String?
+  updatedAt  DateTime   @updatedAt
+  createdAt  DateTime   @default(now())
+
+  user  User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+}
+
+model CartItem {
+  id        String @id @default(cuid())
+  cartId    String
+  variantId String
+  quantity  Int    @default(1)
+
+  cart    Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@unique([cartId, variantId])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  variantId String
+  createdAt DateTime @default(now())
+
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, variantId])
+}
+
+model RestockAlert {
+  id        String   @id @default(cuid())
+  variantId String
+  userId    String?
+  contact   String // email or +91 phone
+  notified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  user    User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([variantId, notified])
+}
+
+// ============================================================
+// ORDERS, PAYMENTS, SHIPMENTS, REFUNDS & SIZE EXCHANGES
+// ============================================================
+
+model Order {
+  id              String      @id @default(cuid())
+  orderNumber     String      @unique // e.g., TMC-9048
+  userId          String?
+  guestEmail      String?
+  guestPhone      String?
+  status          OrderStatus @default(NEW)
+  subtotalInr     Int
+  discountInr     Int         @default(0)
+  shippingInr     Int         @default(0)
+  gstTotalInr     Int         @default(0) // GST included/calculated per item slab
+  grandTotalInr   Int
+  couponCode      String?
+  shippingAddress Json // Snapshot of Indian address + PIN
+  billingAddress  Json?
+  internalNotes   String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  user      User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  coupon    Coupon?         @relation(fields: [couponCode], references: [code])
+  items     OrderItem[]
+  payments  Payment[]
+  shipments Shipment[]
+  returns   ReturnRequest[]
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+model OrderItem {
+  id           String @id @default(cuid())
+  orderId      String
+  variantId    String
+  productName  String
+  sku          String
+  colorName    String
+  size         String
+  quantity     Int
+  unitPriceInr Int
+  gstPercent   Int
+  totalInr     Int
+
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@index([orderId])
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  orderId           String
+  method            PaymentMethod
+  status            PaymentStatus @default(PENDING)
+  amountInr         Int
+  gateway           String        @default("RAZORPAY")
+  gatewayOrderId    String?
+  gatewayPaymentId  String?
+  gatewaySignature  String?
+  last4             String?
+  failureReason     String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+model Shipment {
+  id             String    @id @default(cuid())
+  orderId        String
+  courier        String // Delhivery, Bluedart, Shiprocket, DTDC
+  awbNumber      String    @unique
+  trackingUrl    String?
+  labelUrl       String?
+  status         String    @default("LABEL_CREATED")
+  dispatchedAt   DateTime?
+  estimatedEta   DateTime?
+  deliveredAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model ReturnRequest {
+  id                String       @id @default(cuid())
+  orderId           String
+  type              ReturnType
+  status            ReturnStatus @default(REQUESTED)
+  reason            String
+  requestedSize     String? // For SIZE_EXCHANGE
+  photoUrls         String[]
+  refundAmountInr   Int?
+  restockItems      Boolean      @default(true)
+  adminNote         String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================
+// MARKETING, COUPONS, REVIEWS, JOURNAL, SUPPORT & AUDIT
+// ============================================================
+
+model Coupon {
+  id           String       @id @default(cuid())
+  code         String       @unique // e.g., CLUB15, DROP04VIP
+  description  String?
+  type         DiscountType
+  value        Int // 15 for 15%, or 500 for ₹500
+  minSpendInr  Int          @default(0)
+  maxDiscount  Int?
+  usageLimit   Int?
+  usedCount    Int          @default(0)
+  isActive     Boolean      @default(true)
+  expiresAt    DateTime?
+  createdAt    DateTime     @default(now())
+
+  orders Order[]
+}
+
+model Review {
+  id          String       @id @default(cuid())
+  productId   String
+  userId      String
+  rating      Int // 1..5
+  fitFeedback FitFeedback  @default(TRUE_TO_SIZE)
+  title       String?
+  body        String
+  photoUrls   String[]
+  isVerified  Boolean      @default(true)
+  status      ReviewStatus @default(PENDING)
+  adminReply  String?
+  createdAt   DateTime     @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([productId, status])
+}
+
+model JournalPost {
+  id          String    @id @default(cuid())
+  issueNumber Int       @unique
+  slug        String    @unique
+  title       String
+  excerpt     String
+  content     String
+  coverImage  String
+  readMinutes Int       @default(4)
+  isPublished Boolean   @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model CmsBanner {
+  id        String   @id @default(cuid())
+  slot      String   @unique // ANNOUNCEMENT_BAR | HERO_MAIN
+  headline  String
+  subtext   String?
+  ctaLabel  String?
+  ctaHref   String?
+  imageUrl  String?
+  isLive    Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  source    String   @default("FOOTER")
+  createdAt DateTime @default(now())
+}
+
+model SupportTicket {
+  id          String       @id @default(cuid())
+  ticketNo    String       @unique
+  userId      String
+  orderNumber String?
+  topic       String
+  subject     String
+  status      TicketStatus @default(OPEN)
+  priority    String       @default("NORMAL")
+  assignedTo  String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages TicketMessage[]
+}
+
+model TicketMessage {
+  id        String   @id @default(cuid())
+  ticketId  String
+  sender    String // CUSTOMER | STAFF
+  body      String
+  createdAt DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String // PRICE_UPDATE | STOCK_EDIT | REFUND | COUPON_CREATE | ROLE_CHANGE
+  entity    String
+  entityId  String
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
