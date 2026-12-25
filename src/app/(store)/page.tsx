@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { CATEGORIES, TOTAL_CLOTHING_PIECES } from "@/lib/catalog-data";
+import { CATEGORIES } from "@/lib/catalog-data";
 import { NewsletterForm } from "@/components/store/NewsletterForm";
 import { StyleOfWeekClient } from "@/components/store/StyleOfWeekClient";
 import { HeroBannerClient } from "@/components/store/HeroBannerClient";
@@ -28,7 +28,7 @@ export default function HomePage() {
             href="/shop"
             className="inline-flex items-center gap-1.5 font-mono text-xs font-bold tracking-wider text-black hover:underline"
           >
-            VIEW ALL ({TOTAL_CLOTHING_PIECES}) <ArrowRight className="h-3.5 w-3.5" />
+            VIEW ALL <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
@@ -82,7 +82,7 @@ export default function HomePage() {
               </div>
               <div className="mt-8 flex items-center justify-between border-t border-[#e5e5e5] pt-5">
                 <span className="font-mono text-xs text-neutral-700">
-                  42 UNITS REMAINING
+                  SMALL-BATCH RELEASES
                 </span>
                 <Link
                   href="/shop?badge=LIMITED"
@@ -123,7 +123,7 @@ export default function HomePage() {
             </h2>
           </div>
           <span className="font-mono text-xs text-neutral-500">
-            {CATEGORIES.length} CORE SILHOUETTES // {TOTAL_CLOTHING_PIECES} PIECES
+            {CATEGORIES.length} CORE SILHOUETTES
           </span>
         </div>
 
@@ -142,7 +142,7 @@ export default function HomePage() {
                 {cat.name}
               </div>
               <div className="mt-1 font-mono text-xs text-neutral-500">
-                {cat.pieceCount} pieces
+                {cat.groupName}
               </div>
             </Link>
           ))}

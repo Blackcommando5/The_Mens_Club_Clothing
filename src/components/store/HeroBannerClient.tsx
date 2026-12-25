@@ -80,10 +80,10 @@ export function HeroBannerClient() {
               <span className="h-2 w-2 rounded-full bg-black" />
               <div>
                 <div className="font-mono text-xs font-bold tracking-wider text-black">
-                  OBSIDIAN CAPSULE
+                  THE_MENS_CLUB
                 </div>
                 <div className="font-mono text-[10px] text-neutral-500">
-                  14 PIECES // LIMITED RUN
+                  MENSWEAR // INDIA
                 </div>
               </div>
             </div>

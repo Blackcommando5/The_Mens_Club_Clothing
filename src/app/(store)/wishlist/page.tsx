@@ -4,20 +4,31 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { PRODUCTS } from "@/lib/catalog-data";
+import type { CatalogProduct } from "@/lib/catalog-data";
+import { listProductsFs } from "@/lib/firebase/firestore-service";
 import { useCartStore } from "@/store/cart-store";
 import { formatInr } from "@/lib/utils";
 
 export default function WishlistPage() {
   const [mounted, setMounted] = useState(false);
+  const [products, setProducts] = useState<CatalogProduct[]>([]);
   const wishlistSlugs = useCartStore((s) => s.wishlistSlugs);
   const toggleWishlist = useCartStore((s) => s.toggleWishlist);
   const addItem = useCartStore((s) => s.addItem);
 
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    setMounted(true);
+    let active = true;
+    void listProductsFs(false).then((rows) => {
+      if (active) setProducts(rows);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const savedProducts = mounted
-    ? PRODUCTS.filter((p) => wishlistSlugs.includes(p.slug))
+    ? products.filter((p) => wishlistSlugs.includes(p.slug))
     : [];
 
   function addAllAvailable() {

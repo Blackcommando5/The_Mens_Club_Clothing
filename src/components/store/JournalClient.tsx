@@ -41,6 +41,12 @@ export function JournalClient({ posts }: { posts: JournalPostItem[] }) {
         </div>
       </div>
 
+      {tab === "FASHION JOURNAL" && !lead && (
+        <div className="mt-8 border border-dashed border-[#bdbdbd] bg-[#f5f5f5] p-14 text-center font-mono text-xs text-neutral-500">
+          No journal issues published yet. Publish your first issue from Admin → Marketing &amp; CMS.
+        </div>
+      )}
+
       {tab === "FASHION JOURNAL" && lead && (
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
           <article className="border border-[#e5e5e5] bg-[#f5f5f5] lg:col-span-8">

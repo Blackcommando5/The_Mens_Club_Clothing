@@ -4,11 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bell } from "lucide-react";
-import {
-  PRODUCTS,
-  type CatalogProduct,
-  type DemoOrder,
-} from "@/lib/catalog-data";
+import type { CatalogProduct, DemoOrder } from "@/lib/catalog-data";
 import {
   listCustomersFs,
   listOrdersFs,
@@ -20,7 +16,7 @@ import { RevenueVelocityChart } from "@/components/admin/AdminCharts";
 
 export default function AdminOverviewPage() {
   const [orders, setOrders] = useState<DemoOrder[]>([]);
-  const [products, setProducts] = useState<CatalogProduct[]>(PRODUCTS);
+  const [products, setProducts] = useState<CatalogProduct[]>([]);
   const [customerCount, setCustomerCount] = useState<number>(0);
   const [returnsCount, setReturnsCount] = useState<number>(0);
 
@@ -30,7 +26,7 @@ export default function AdminOverviewPage() {
       if (active) setOrders(rows);
     });
     void listProductsFs(true).then((rows) => {
-      if (active && rows.length > 0) setProducts(rows);
+      if (active) setProducts(rows);
     });
     void listCustomersFs().then((rows) => {
       if (active) setCustomerCount(rows.length);
@@ -169,31 +165,40 @@ export default function AdminOverviewPage() {
               ALL SKUS →
             </Link>
           </div>
-          <div className="divide-y divide-[#e5e5e5]">
-            {products.slice(0, 3).map((prod) => (
-              <div key={prod.id} className="flex items-center justify-between gap-3 py-3">
-                <div className="flex items-center gap-3">
-                  <div className="relative h-12 w-10 shrink-0 overflow-hidden border border-[#e5e5e5]">
-                    <Image
-                      src={prod.images[0]}
-                      alt={prod.name}
-                      fill
-                      className="object-cover object-top"
-                    />
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold text-black">{prod.name}</div>
-                    <div className="font-mono text-[11px] text-neutral-500">
-                      {prod.masterSku} • {prod.variants.length} SKUs
+          {products.length === 0 ? (
+            <div className="border border-dashed border-[#bdbdbd] bg-white p-10 text-center font-mono text-xs text-neutral-500">
+              No products added yet.{" "}
+              <Link href="/admin/products/new" className="font-bold text-black underline">
+                Add product →
+              </Link>
+            </div>
+          ) : (
+            <div className="divide-y divide-[#e5e5e5]">
+              {products.slice(0, 3).map((prod) => (
+                <div key={prod.id} className="flex items-center justify-between gap-3 py-3">
+                  <div className="flex items-center gap-3">
+                    <div className="relative h-12 w-10 shrink-0 overflow-hidden border border-[#e5e5e5]">
+                      <Image
+                        src={prod.images[0]}
+                        alt={prod.name}
+                        fill
+                        className="object-cover object-top"
+                      />
+                    </div>
+                    <div>
+                      <div className="text-sm font-semibold text-black">{prod.name}</div>
+                      <div className="font-mono text-[11px] text-neutral-500">
+                        {prod.masterSku} • {prod.variants.length} SKUs
+                      </div>
                     </div>
                   </div>
+                  <div className="font-mono text-sm font-bold text-black">
+                    {formatInr(prod.sellingPriceInr)}
+                  </div>
                 </div>
-                <div className="font-mono text-sm font-bold text-black">
-                  {formatInr(prod.sellingPriceInr)}
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5">

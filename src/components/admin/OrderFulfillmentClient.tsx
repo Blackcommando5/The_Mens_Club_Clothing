@@ -26,9 +26,7 @@ export function OrderFulfillmentClient({
   const [courier, setCourier] = useState(order.courier ?? "Delhivery Express");
   const [awb, setAwb] = useState(order.awb ?? `DLV-${order.orderNumber}-IN`);
   const [status, setStatus] = useState(order.status);
-  const [note, setNote] = useState(
-    order.internalNotes ?? "VIP member — verify size tag before sealing parcel."
-  );
+  const [note, setNote] = useState(order.internalNotes ?? "");
   const [savingShip, setSavingShip] = useState(false);
   const [savingNote, setSavingNote] = useState(false);
 

@@ -8,7 +8,6 @@ import { downloadCsv } from "@/lib/export-csv";
 import {
   CATEGORIES,
   getTotalStock,
-  PRODUCTS,
   type CatalogProduct,
 } from "@/lib/catalog-data";
 import { calcDiscountPercent, cn, formatInr } from "@/lib/utils";
@@ -24,12 +23,12 @@ export default function AdminProductsPage() {
   const [query, setQuery] = useState("");
   const [catFilter, setCatFilter] = useState("all");
   const [selected, setSelected] = useState<string[]>([]);
-  const [items, setItems] = useState<CatalogProduct[]>(PRODUCTS);
+  const [items, setItems] = useState<CatalogProduct[]>([]);
 
   useEffect(() => {
     let active = true;
     void listProductsFs(true).then((rows) => {
-      if (active && rows.length > 0) setItems(rows);
+      if (active) setItems(rows);
     });
     return () => {
       active = false;

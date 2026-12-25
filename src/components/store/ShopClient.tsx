@@ -4,8 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import {
   CATEGORIES,
-  PRODUCTS,
-  TOTAL_CLOTHING_PIECES,
   type CatalogProduct,
 } from "@/lib/catalog-data";
 import { listProductsFs } from "@/lib/firebase/firestore-service";
@@ -34,12 +32,12 @@ export function ShopClient({
   const [sortBy, setSortBy] = useState<"featured" | "price-asc" | "price-desc">("featured");
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"live" | "skeleton" | "empty">("live");
-  const [catalogProducts, setCatalogProducts] = useState<CatalogProduct[]>(PRODUCTS);
+  const [catalogProducts, setCatalogProducts] = useState<CatalogProduct[]>([]);
 
   useEffect(() => {
     let active = true;
     void listProductsFs(false).then((rows) => {
-      if (active && rows.length > 0) setCatalogProducts(rows);
+      if (active) setCatalogProducts(rows);
     });
     return () => {
       active = false;
@@ -186,7 +184,7 @@ export function ShopClient({
           <p className="font-mono text-[11px] font-bold tracking-widest text-black">
             {initialQuery
               ? `SEARCH RESULTS // "${initialQuery.toUpperCase()}"`
-              : `MEN'S CLOTHING // ${TOTAL_CLOTHING_PIECES} PIECES`}
+              : `MEN'S CLOTHING // ${catalogProducts.length} PIECES`}
           </p>
           <h1 className="mt-1 font-display text-4xl font-bold sm:text-5xl">
             STREETWEAR CATALOG

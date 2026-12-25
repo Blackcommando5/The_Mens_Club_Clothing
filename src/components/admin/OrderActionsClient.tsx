@@ -195,7 +195,7 @@ export function OrderActionsClient({ order }: { order: DemoOrder }) {
                   TAX INVOICE // THE_MENS_CLUB
                 </div>
                 <p className="text-[10px] text-neutral-500">
-                  GSTIN: 27AAACT1234F1Z5 • Mumbai, Maharashtra
+                  THE_MENS_CLUB • India Apparel GST Invoice
                 </p>
               </div>
               <button

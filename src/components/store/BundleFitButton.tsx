@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { ShoppingBag, X } from "lucide-react";
-import { PRODUCTS, type CatalogProduct } from "@/lib/catalog-data";
+import type { CatalogProduct } from "@/lib/catalog-data";
 import { useCartStore } from "@/store/cart-store";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatInr } from "@/lib/utils";
@@ -11,10 +11,10 @@ import { formatInr } from "@/lib/utils";
 const SLOT_LABELS = ["OVERLAYER", "BASE PIECE", "BOTTOMS"];
 
 export function BundleFitButton({
-  title = "THE CONCRETE MONOLITH",
-  eyebrow = "LOOK 07 // 3-PIECE OUTFIT BUILDER",
-  bundlePriceInr = 8499,
-  bundleProducts,
+  title = "OUTFIT BUNDLE",
+  eyebrow = "OUTFIT BUILDER",
+  bundlePriceInr = 0,
+  bundleProducts = [],
 }: {
   title?: string;
   eyebrow?: string;
@@ -23,10 +23,7 @@ export function BundleFitButton({
 }) {
   const [open, setOpen] = useState(false);
 
-  const resolvedProducts =
-    bundleProducts && bundleProducts.length > 0
-      ? bundleProducts
-      : [PRODUCTS[2], PRODUCTS[0], PRODUCTS[1]].filter(Boolean);
+  const resolvedProducts = bundleProducts;
 
   const [sizes, setSizes] = useState<string[]>(() =>
     resolvedProducts.map(

@@ -414,7 +414,7 @@ export function ProductDetailClient({ product }: { product: CatalogProduct }) {
               {product.rating.toFixed(1)} / 5.0
             </div>
             <p className="mt-1 text-xs text-neutral-500">
-              96% of Indian buyers recommend true-to-size fit.
+              Verified buyer fit feedback appears after moderation.
             </p>
             <button
               type="button"
@@ -424,27 +424,8 @@ export function ProductDetailClient({ product }: { product: CatalogProduct }) {
               + WRITE A REVIEW
             </button>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:col-span-8">
-            {[
-              {
-                name: "Rohan M. // Mumbai",
-                body: "The heavyweight drape feels unreal. Collar stays structured even after multiple washes.",
-              },
-              {
-                name: "Vikram S. // Bengaluru",
-                body: "Spot-on streetwear proportions. Paired this directly with the Stealth Ripstop Cargos.",
-              },
-            ].map((rev) => (
-              <div key={rev.name} className="border border-[#e5e5e5] bg-[#f5f5f5] p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-black">{rev.name}</span>
-                  <span className="flex items-center gap-1 font-mono text-xs text-black">
-                    5.0 <Star className="h-3 w-3 fill-current" />
-                  </span>
-                </div>
-                <p className="mt-2.5 text-sm leading-relaxed text-neutral-500">{rev.body}</p>
-              </div>
-            ))}
+          <div className="flex items-center justify-center border border-dashed border-[#bdbdbd] bg-[#f5f5f5] p-8 text-center font-mono text-xs text-neutral-500 md:col-span-8">
+            No approved reviews for this garment yet. Be the first to share fit feedback.
           </div>
         </div>
       </section>

@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { Database, Trash2, X } from "lucide-react";
-import { COUPONS, PRODUCTS, type CatalogProduct, type CouponRule } from "@/lib/catalog-data";
+import { Trash2, X } from "lucide-react";
+import type { CatalogProduct, CouponRule } from "@/lib/catalog-data";
 import { cn, formatInr } from "@/lib/utils";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
@@ -17,7 +17,6 @@ import {
   saveCmsBannerFs,
   saveCouponFs,
   saveJournalPostFs,
-  seedFirestoreCatalog,
   type AuditLogRecord,
   type CmsBannerDoc,
   type JournalPostDoc,
@@ -29,15 +28,14 @@ type TabName = (typeof TABS)[number];
 export function AdminMarketingClient({ initialTab = "MARKETING & CMS" }: { initialTab?: TabName }) {
   const { showToast } = useToast();
   const [tab, setTab] = useState<TabName>(initialTab);
-  const [coupons, setCoupons] = useState<CouponRule[]>(COUPONS);
-  const [products, setProducts] = useState<CatalogProduct[]>(PRODUCTS);
+  const [coupons, setCoupons] = useState<CouponRule[]>([]);
+  const [products, setProducts] = useState<CatalogProduct[]>([]);
   const [journalPosts, setJournalPosts] = useState<JournalPostDoc[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
   const [couponModal, setCouponModal] = useState(false);
   const [bannerModal, setBannerModal] = useState(false);
   const [styleModal, setStyleModal] = useState(false);
   const [journalModal, setJournalModal] = useState(false);
-  const [seeding, setSeeding] = useState(false);
 
   const [heroBanner, setHeroBanner] = useState<CmsBannerDoc>({
     slot: "HERO_MAIN",
@@ -160,29 +158,6 @@ export function AdminMarketingClient({ initialTab = "MARKETING & CMS" }: { initi
       showToast("Journal post deleted");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Delete failed", "error");
-    }
-  }
-
-  async function handleSeed() {
-    setSeeding(true);
-    try {
-      const res = await seedFirestoreCatalog();
-      showToast(
-        `Firestore seeded: ${res.counts.products} products, ${res.counts.categories} cats, ${res.counts.coupons} coupons`
-      );
-      const [updatedCoupons, updatedJournal] = await Promise.all([
-        listCouponsFs(),
-        listJournalPostsFs(),
-      ]);
-      setCoupons(updatedCoupons);
-      setJournalPosts(updatedJournal);
-    } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : "Failed to seed Firestore (check SUPER_ADMIN role)",
-        "error"
-      );
-    } finally {
-      setSeeding(false);
     }
   }
 
@@ -477,28 +452,15 @@ export function AdminMarketingClient({ initialTab = "MARKETING & CMS" }: { initi
               </dl>
             </div>
 
-            <div className="border border-black/50 bg-[#f5f5f5] p-5">
-              <div className="flex items-center gap-2 font-mono text-[10px] font-bold text-black">
-                <Database className="h-3.5 w-3.5" /> ONE-CLICK FIRESTORE INITIALIZER
-              </div>
-              <h2 className="mt-2 font-display text-2xl font-bold text-black">
-                SEED CLOTHING CATALOG
+            <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5 font-mono text-xs">
+              <h2 className="font-display text-2xl font-bold text-black">
+                DATA SOURCE &amp; STATUS
               </h2>
-              <p className="mt-2 text-xs leading-relaxed text-neutral-700">
-                Pushes all 9 men&apos;s clothing categories, 8 canonical garments with
-                variants, 3 coupons (<span className="font-mono">CLUB15</span>,{" "}
-                <span className="font-mono">FIRST500</span>,{" "}
-                <span className="font-mono">DROP04VIP</span>), banners, and journal
-                issues into Cloud Firestore.
+              <p className="mt-3 leading-relaxed text-neutral-600">
+                This store runs 100% on live Cloud Firestore data with zero mock or
+                seeded fallback records. Add products, coupons, banners, bundles, and
+                journal issues directly in Admin.
               </p>
-              <button
-                type="button"
-                onClick={handleSeed}
-                disabled={seeding}
-                className="mt-5 w-full bg-black py-3 font-mono text-xs font-bold text-white hover:bg-neutral-800 disabled:opacity-60"
-              >
-                {seeding ? "SEEDING FIRESTORE..." : "SEED FIRESTORE DATABASE NOW"}
-              </button>
             </div>
           </div>
 

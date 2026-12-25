@@ -12,18 +12,13 @@ import {
   setDoc,
   updateDoc,
   where,
-  writeBatch,
 } from "firebase/firestore";
 import { getFirestoreDb } from "@/lib/firebase/client";
 import { COLLECTIONS } from "@/lib/firebase/collections";
-import {
-  CATEGORIES,
-  COUPONS,
-  JOURNAL_POSTS,
-  PRODUCTS,
-  type CatalogProduct,
-  type CouponRule,
-  type DemoOrder,
+import type {
+  CatalogProduct,
+  CouponRule,
+  DemoOrder,
 } from "@/lib/catalog-data";
 
 export interface SavedAddress {
@@ -74,15 +69,14 @@ export interface AuditLogRecord {
 
 export const DEFAULT_STYLE_OF_WEEK: CmsBannerDoc = {
   slot: "STYLE_OF_WEEK",
-  eyebrow: "STYLE OF THE WEEK // LOOK 07",
-  headline: "THE CONCRETE MONOLITH",
-  subtext:
-    "Layered tonal armor built for winter nights: Heavy Wool Overshirt over the 420GSM Box Tee, anchored by Stealth 8-Pocket Ripstop Cargos.",
+  eyebrow: "STYLE OF THE WEEK",
+  headline: "",
+  subtext: "",
   imageUrl: "/images/editorial-monolith.jpg",
-  bundlePriceInr: 8499,
-  bundleSaveInr: 1298,
-  bundleProductIds: ["prod-003", "prod-001", "prod-002"],
-  isLive: true,
+  bundlePriceInr: 0,
+  bundleSaveInr: 0,
+  bundleProductIds: [],
+  isLive: false,
 };
 
 export interface CustomerDirectoryRecord {
@@ -135,83 +129,12 @@ export interface FirestoreTicketRecord {
 }
 
 // ============================================================
-// ONE-CLICK FIRESTORE SEEDER (Admin / Initial Setup)
-// ============================================================
-
-export async function seedFirestoreCatalog(): Promise<{ counts: Record<string, number> }> {
-  const db = getFirestoreDb();
-  if (!db) throw new Error("Firebase Firestore is not configured.");
-
-  const batch = writeBatch(db);
-
-  for (const cat of CATEGORIES) {
-    batch.set(doc(db, COLLECTIONS.categories, cat.id), {
-      ...cat,
-      updatedAt: serverTimestamp(),
-    });
-  }
-
-  for (const prod of PRODUCTS) {
-    batch.set(doc(db, COLLECTIONS.products, prod.id), {
-      ...prod,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  }
-
-  for (const coupon of COUPONS) {
-    batch.set(doc(db, COLLECTIONS.coupons, coupon.code), {
-      ...coupon,
-      updatedAt: serverTimestamp(),
-    });
-  }
-
-  for (const post of JOURNAL_POSTS) {
-    batch.set(doc(db, COLLECTIONS.journal, `issue-${post.issue}`), {
-      ...post,
-      isPublished: true,
-      updatedAt: serverTimestamp(),
-    });
-  }
-
-  batch.set(doc(db, COLLECTIONS.cmsBanners, "ANNOUNCEMENT_BAR"), {
-    slot: "ANNOUNCEMENT_BAR",
-    headline: "DROP 04: OBSIDIAN ARCHIVE LIVE NOW // FREE EXPRESS SHIPPING OVER ₹2,499 // CODE: CLUB15",
-    isLive: true,
-    updatedAt: serverTimestamp(),
-  });
-
-  batch.set(doc(db, COLLECTIONS.cmsBanners, "HERO_MAIN"), {
-    slot: "HERO_MAIN",
-    headline: "OWN YOUR LOOK.",
-    subtext:
-      "Architectural men's clothing — 420GSM oversized tees, relaxed shirts, baggy denim, ripstop cargos & cropped bombers.",
-    ctaLabel: "SHOP NOW",
-    ctaHref: "/shop",
-    imageUrl: "/images/hero-archive.jpg",
-    isLive: true,
-    updatedAt: serverTimestamp(),
-  });
-
-  await batch.commit();
-
-  return {
-    counts: {
-      categories: CATEGORIES.length,
-      products: PRODUCTS.length,
-      coupons: COUPONS.length,
-      journal: JOURNAL_POSTS.length,
-    },
-  };
-}
-
-// ============================================================
-// PRODUCTS CRUD (with graceful fallback to canonical catalog)
+// PRODUCTS CRUD (100% live Cloud Firestore)
 // ============================================================
 
 export async function listProductsFs(includeDrafts = false): Promise<CatalogProduct[]> {
   const db = getFirestoreDb();
-  if (!db) return PRODUCTS;
+  if (!db) return [];
 
   try {
     const colRef = collection(db, COLLECTIONS.products);
@@ -219,19 +142,18 @@ export async function listProductsFs(includeDrafts = false): Promise<CatalogProd
       ? await getDocs(colRef)
       : await getDocs(query(colRef, where("status", "==", "PUBLISHED")));
 
-    if (snap.empty) return PRODUCTS;
     return snap.docs.map((d) => ({
       ...(d.data() as CatalogProduct),
       id: d.id,
     }));
   } catch {
-    return PRODUCTS;
+    return [];
   }
 }
 
 export async function getProductBySlugFs(slug: string): Promise<CatalogProduct | undefined> {
   const db = getFirestoreDb();
-  if (!db) return PRODUCTS.find((p) => p.slug === slug);
+  if (!db) return undefined;
   try {
     const snap = await getDocs(
       query(collection(db, COLLECTIONS.products), where("slug", "==", slug))
@@ -241,14 +163,14 @@ export async function getProductBySlugFs(slug: string): Promise<CatalogProduct |
       return { ...(d.data() as CatalogProduct), id: d.id };
     }
   } catch {
-    // fallback below
+    return undefined;
   }
-  return PRODUCTS.find((p) => p.slug === slug);
+  return undefined;
 }
 
 export async function getProductByIdFs(id: string): Promise<CatalogProduct | undefined> {
   const db = getFirestoreDb();
-  if (!db) return PRODUCTS.find((p) => p.id === id);
+  if (!db) return undefined;
 
   try {
     const snap = await getDoc(doc(db, COLLECTIONS.products, id));
@@ -256,9 +178,9 @@ export async function getProductByIdFs(id: string): Promise<CatalogProduct | und
       return { ...(snap.data() as CatalogProduct), id: snap.id };
     }
   } catch {
-    // fallback below
+    return undefined;
   }
-  return PRODUCTS.find((p) => p.id === id);
+  return undefined;
 }
 
 export async function saveProductFs(product: CatalogProduct): Promise<void> {
@@ -287,13 +209,12 @@ export async function deleteProductFs(productId: string): Promise<void> {
 
 export async function listCouponsFs(): Promise<CouponRule[]> {
   const db = getFirestoreDb();
-  if (!db) return COUPONS;
+  if (!db) return [];
   try {
     const snap = await getDocs(collection(db, COLLECTIONS.coupons));
-    if (snap.empty) return COUPONS;
     return snap.docs.map((d) => d.data() as CouponRule);
   } catch {
-    return COUPONS;
+    return [];
   }
 }
 
@@ -681,22 +602,9 @@ export async function adjustCustomerPointsFs(uid: string, delta: number): Promis
 
 export async function listJournalPostsFs(): Promise<JournalPostDoc[]> {
   const db = getFirestoreDb();
-  if (!db) {
-    return JOURNAL_POSTS.map((p) => ({
-      ...p,
-      id: `issue-${p.issue}`,
-      isPublished: true,
-    }));
-  }
+  if (!db) return [];
   try {
     const snap = await getDocs(collection(db, COLLECTIONS.journal));
-    if (snap.empty) {
-      return JOURNAL_POSTS.map((p) => ({
-        ...p,
-        id: `issue-${p.issue}`,
-        isPublished: true,
-      }));
-    }
     return snap.docs
       .map((d) => ({
         ...(d.data() as Omit<JournalPostDoc, "id">),
@@ -704,11 +612,7 @@ export async function listJournalPostsFs(): Promise<JournalPostDoc[]> {
       }))
       .sort((a, b) => Number(b.issue || 0) - Number(a.issue || 0));
   } catch {
-    return JOURNAL_POSTS.map((p) => ({
-      ...p,
-      id: `issue-${p.issue}`,
-      isPublished: true,
-    }));
+    return [];
   }
 }
 
