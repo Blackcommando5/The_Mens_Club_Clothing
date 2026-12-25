@@ -27,8 +27,8 @@ export default function CheckoutPage() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [address, setAddress] = useState("");
-  const [city, setCity] = useState("");
-  const [stateName, setStateName] = useState<string>("Maharashtra");
+  const [city, setCity] = useState("Salem");
+  const [stateName, setStateName] = useState<string>("Tamil Nadu");
   const [pinCode, setPinCode] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"UPI" | "CARD" | "NET_BANKING" | "COD">("UPI");
 
@@ -303,7 +303,7 @@ export default function CheckoutPage() {
           <p className="mt-3 text-sm text-neutral-700">
             We&apos;ve sent your GST invoice and tracking updates to{" "}
             <span className="font-semibold text-black">{email || "your inbox"}</span>.
-            Dispatching to PIN <span className="font-mono">{pinCode || "400050"}</span> via{" "}
+            Dispatching to PIN <span className="font-mono">{pinCode || "636001"}</span> via{" "}
             {paymentMethod}.
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
@@ -487,7 +487,7 @@ export default function CheckoutPage() {
                       required
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
-                      placeholder="402, Concrete Residency, Bandra West"
+                      placeholder="Door No., Street Name, Area"
                       className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3.5 py-2.5 text-sm focus:border-black focus:outline-none"
                     />
                   </div>
@@ -497,7 +497,7 @@ export default function CheckoutPage() {
                       required
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      placeholder="Mumbai"
+                      placeholder="Salem"
                       className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3.5 py-2.5 text-sm focus:border-black focus:outline-none"
                     />
                   </div>
@@ -520,7 +520,7 @@ export default function CheckoutPage() {
                       maxLength={6}
                       value={pinCode}
                       onChange={(e) => setPinCode(e.target.value.replace(/\D/g, ""))}
-                      placeholder="400050"
+                      placeholder="636001"
                       className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3.5 py-2.5 font-mono text-sm focus:border-black focus:outline-none"
                     />
                   </div>
@@ -609,13 +609,13 @@ export default function CheckoutPage() {
 
             <form onSubmit={handleApplyPromo} className="mt-5">
               <label className="font-mono text-[10px] font-bold tracking-wider text-neutral-500">
-                PROMO / DROP CODE (TRY: CLUB15)
+                PROMO / DROP CODE
               </label>
               <div className="mt-2 flex gap-2">
                 <input
                   value={promoInput}
                   onChange={(e) => setPromoInput(e.target.value)}
-                  placeholder="CLUB15"
+                  placeholder="Enter code"
                   className="flex-1 border border-[#bdbdbd] bg-white px-3 py-2 font-mono text-xs uppercase text-black focus:border-black focus:outline-none"
                 />
                 <button

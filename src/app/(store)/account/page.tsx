@@ -52,8 +52,8 @@ export default function AccountPage() {
   const [newAddr, setNewAddr] = useState({
     name: "",
     line1: "",
-    city: "",
-    state: "Karnataka",
+    city: "Salem",
+    state: "Tamil Nadu",
     pin: "",
     phone: "",
   });
@@ -92,7 +92,7 @@ export default function AccountPage() {
       },
     ];
     setAddresses(next);
-    setNewAddr({ name: "", line1: "", city: "", state: "Karnataka", pin: "", phone: "" });
+    setNewAddr({ name: "", line1: "", city: "Salem", state: "Tamil Nadu", pin: "", phone: "" });
     setAddrModalOpen(false);
     try {
       await saveUserAddressesFs(user.uid, next);
