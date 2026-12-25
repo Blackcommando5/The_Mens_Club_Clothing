@@ -5,9 +5,14 @@ export function StoreFooter() {
     <footer className="border-t border-[#e5e5e5] bg-[#fafafa] pb-20 lg:pb-0">
       <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-10 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
         <div>
-          <div className="font-display text-2xl font-bold tracking-tight text-black">
-            THE_MENS_CLUB
-          </div>
+          <Link href="/" className="inline-flex flex-col items-start gap-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/logo.png"
+              alt="The Men's Club — Only For Men"
+              className="h-24 w-auto object-contain"
+            />
+          </Link>
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-neutral-500">
             Dark luxury men&apos;s clothing and technical streetwear engineered for India.
             Shirts, tees, denim, cargos &amp; outerwear.

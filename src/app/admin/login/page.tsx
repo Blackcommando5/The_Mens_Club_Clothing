@@ -53,14 +53,18 @@ export default function AdminLoginPage() {
   return (
     <div className="flex min-h-[82vh] items-center justify-center px-4">
       <div className="w-full max-w-md border border-[#e5e5e5] bg-[#f5f5f5] p-6 sm:p-8">
-        <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 bg-black" />
-          <span className="font-display text-2xl font-bold">THE_MENS_CLUB</span>
-          <span className="bg-black px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
-            ADMIN
+        <div className="mb-4 flex flex-col items-center text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/logo.png"
+            alt="The Men's Club — Only For Men"
+            className="h-24 w-auto object-contain"
+          />
+          <span className="mt-2 bg-black px-2 py-0.5 font-mono text-[9px] font-bold tracking-widest text-white">
+            ADMIN PORTAL
           </span>
         </div>
-        <h1 className="mt-4 font-display text-3xl font-bold">STAFF SIGN IN</h1>
+        <h1 className="mt-2 font-display text-3xl font-bold">STAFF SIGN IN</h1>
         <p className="mt-1 flex items-center gap-1.5 font-mono text-[11px] text-neutral-500">
           <ShieldCheck className="h-3.5 w-3.5 text-black" /> FIREBASE AUTH // RBAC PROTECTED
         </p>

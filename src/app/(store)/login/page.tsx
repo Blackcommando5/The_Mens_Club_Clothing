@@ -67,6 +67,14 @@ export default function LoginPage() {
   return (
     <div className="mx-auto flex min-h-[75vh] max-w-[1440px] items-center justify-center px-4 py-12">
       <div className="w-full max-w-md border border-[#e5e5e5] bg-[#f5f5f5] p-6 sm:p-8">
+        <div className="mb-4 flex justify-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/logo.png"
+            alt="The Men's Club — Only For Men"
+            className="h-24 w-auto object-contain"
+          />
+        </div>
         <div className="flex items-center gap-2 font-mono text-[11px] font-bold text-black">
           <Lock className="h-3.5 w-3.5" /> MEMBER ACCESS // FIREBASE AUTH
         </div>

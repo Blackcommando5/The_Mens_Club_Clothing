@@ -90,13 +90,18 @@ export function StoreHeader() {
             <Menu className="h-5 w-5" />
           </button>
 
-          {/* Wordmark */}
+          {/* Wordmark & Logo */}
           <Link
             href="/"
             className="flex items-center gap-2 font-display text-xl font-bold tracking-tight text-black sm:text-2xl"
           >
-            <span className="inline-block h-2.5 w-2.5 bg-black" />
-            <span>THE_MENS_CLUB</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/logo.png"
+              alt="The Men's Club logo"
+              className="h-10 w-auto shrink-0 object-contain sm:h-11"
+            />
+            <span className="hidden sm:inline">THE_MENS_CLUB</span>
           </Link>
 
           {/* Desktop Clothing Nav */}
@@ -174,7 +179,12 @@ export function StoreHeader() {
           <div className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col border-r border-[#e5e5e5] bg-[#fafafa] p-6">
             <div className="mb-8 flex items-center justify-between border-b border-[#e5e5e5] pb-4">
               <span className="flex items-center gap-2 font-display text-xl font-bold">
-                <span className="h-2.5 w-2.5 bg-black" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/logo.png"
+                  alt="The Men's Club logo"
+                  className="h-10 w-auto shrink-0 object-contain"
+                />
                 THE_MENS_CLUB
               </span>
               <button

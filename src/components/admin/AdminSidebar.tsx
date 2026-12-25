@@ -58,7 +58,12 @@ function AdminSidebarInner() {
       <div>
         <div className="flex h-16 items-center justify-between border-b border-[#e5e5e5] px-5">
           <Link href="/admin" className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 bg-black" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/logo.png"
+              alt="The Men's Club logo"
+              className="h-10 w-auto shrink-0 object-contain"
+            />
             <span className="font-display text-lg font-bold tracking-tight text-black">
               THE_MENS_CLUB
             </span>
@@ -151,6 +156,12 @@ function AdminSidebarInner() {
           <Menu className="h-5 w-5" />
         </button>
         <div className="flex items-center gap-2 font-display text-lg font-bold">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/logo.png"
+            alt="The Men's Club logo"
+            className="h-8 w-auto shrink-0 object-contain"
+          />
           <span>THE_MENS_CLUB</span>
           <span className="bg-black px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
             ADMIN

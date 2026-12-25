@@ -16,8 +16,9 @@ function wrapMonochromeLayout(title: string, bodyHtml: string): string {
   <body style="margin:0;padding:24px;background:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#000000;">
     <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e5e5;">
       <tr>
-        <td style="padding:20px 24px;background:#000000;color:#ffffff;font-family:monospace;font-size:14px;font-weight:700;letter-spacing:0.1em;">
-          THE_MENS_CLUB
+        <td style="padding:20px 24px;border-bottom:1px solid #e5e5e5;text-align:center;background:#ffffff;">
+          <img src="${SITE_URL}/images/logo-square.png" alt="The Men's Club" width="84" height="84" style="display:block;margin:0 auto 6px;" />
+          <div style="font-family:monospace;font-size:12px;font-weight:700;letter-spacing:0.12em;color:#000000;">THE_MENS_CLUB</div>
         </td>
       </tr>
       <tr>
