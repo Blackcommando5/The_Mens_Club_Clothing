@@ -1,40 +1,43 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-bg-canvas: #101010;
-  --color-bg-sidebar: #191919;
-  --color-bg-card: #202020;
-  --color-bg-elevated: #282828;
-  --color-border-subtle: #2e2e2e;
-  --color-border-strong: #404040;
-  --color-accent: #d6ff00;
-  --color-accent-hover: #c5eb00;
-  --color-fg-primary: #ffffff;
-  --color-fg-secondary: #a3a3a3;
+  --color-bg-canvas: #ffffff;
+  --color-bg-sidebar: #f5f5f5;
+  --color-bg-card: #f5f5f5;
+  --color-bg-elevated: #efefef;
+  --color-border-subtle: #e5e5e5;
+  --color-border-strong: #bdbdbd;
+  --color-accent: #000000;
+  --color-accent-hover: #262626;
+  --color-fg-primary: #000000;
+  --color-fg-secondary: #525252;
   --color-fg-muted: #737373;
-  --color-status-green: #22c55e;
-  --color-status-amber: #f59e0b;
-  --color-status-red: #ef4444;
+  --color-status-green: #000000;
+  --color-status-amber: #525252;
+  --color-status-red: #171717;
 
-  --font-display: var(--font-oswald), "Barlow Condensed", Impact, sans-serif;
-  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-display: "Oswald", "Barlow Condensed", Impact, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
-  color-scheme: dark;
-  background-color: #101010;
-  color: #ffffff;
+  color-scheme: light;
+  background-color: #ffffff;
+  color: #000000;
+  --font-oswald: "Oswald";
+  --font-inter: "Inter";
+  --font-jetbrains-mono: "JetBrains Mono";
 }
 
 * {
-  border-color: #2e2e2e;
+  border-color: #e5e5e5;
 }
 
 html,
 body {
-  background-color: #101010;
-  color: #ffffff;
+  background-color: #ffffff;
+  color: #000000;
   overflow-x: hidden;
 }
 
@@ -44,22 +47,22 @@ body {
   letter-spacing: -0.02em;
 }
 
-/* Crisp dark scrollbar */
+/* Crisp monochrome scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #101010;
+  background: #ffffff;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2e2e2e;
+  background: #d4d4d4;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #404040;
+  background: #737373;
 }
 
 /* Hide scrollbars on horizontal mobile chip rails */

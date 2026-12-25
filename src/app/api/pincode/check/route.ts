@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { checkShiprocketServiceability } from "@/lib/server/shiprocket";
 
 const PinSchema = z.object({
   pinCode: z.string().regex(/^[1-9]\d{5}$/, "Enter a valid 6-digit Indian PIN code."),
@@ -16,23 +17,8 @@ export async function POST(req: Request) {
       );
     }
 
-    const pin = parsed.data.pinCode;
-    const prefix = pin[0];
-    const isMetro = ["1", "4", "5", "6"].includes(prefix);
-    const hub = ["5", "6"].includes(prefix) ? "Bengaluru Hub" : "Mumbai Hub";
-
-    return NextResponse.json({
-      ok: true,
-      serviceable: true,
-      pinCode: pin,
-      hub,
-      codAvailable: true,
-      upiAvailable: true,
-      etaDays: isMetro ? "2–3 business days" : "4–6 business days",
-      message: `${isMetro ? "Express" : "Standard"} delivery in ${
-        isMetro ? "2–3" : "4–6"
-      } business days from ${hub}. COD & UPI eligible.`,
-    });
+    const result = await checkShiprocketServiceability(parsed.data.pinCode);
+    return NextResponse.json(result);
   } catch {
     return NextResponse.json(
       { ok: false, serviceable: false, message: "Invalid request." },

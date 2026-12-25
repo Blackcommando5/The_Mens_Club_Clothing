@@ -26,12 +26,12 @@ export default function AdminAnalyticsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2e2e2e] pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e5e5e5] pb-5">
         <h1 className="font-display text-3xl font-bold sm:text-4xl">
           REPORTS &amp; BUSINESS ANALYTICS
         </h1>
         <div className="flex gap-2">
-          <span className="border border-[#2e2e2e] bg-[#191919] px-3 py-2 font-mono text-[11px] text-neutral-300">
+          <span className="border border-[#e5e5e5] bg-[#f5f5f5] px-3 py-2 font-mono text-[11px] text-neutral-700">
             Last 30 Days vs Previous
           </span>
           <button
@@ -51,7 +51,7 @@ export default function AdminAnalyticsPage() {
               );
               showToast("Analytics CSV exported ✓");
             }}
-            className="bg-[#d6ff00] px-4 py-2 font-mono text-[11px] font-bold text-[#101010] hover:bg-[#c5eb00]"
+            className="bg-black px-4 py-2 font-mono text-[11px] font-bold text-white hover:bg-neutral-800"
           >
             EXPORT CSV
           </button>
@@ -67,8 +67,8 @@ export default function AdminAnalyticsPage() {
             className={cn(
               "shrink-0 border px-3.5 py-2 font-mono text-[11px] font-bold",
               tab === t
-                ? "border-[#d6ff00] bg-[#d6ff00] text-[#101010]"
-                : "border-[#2e2e2e] bg-[#191919] text-neutral-300"
+                ? "border-black bg-black text-white"
+                : "border-[#e5e5e5] bg-[#f5f5f5] text-neutral-700"
             )}
           >
             {t}
@@ -77,48 +77,48 @@ export default function AdminAnalyticsPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="border border-[#2e2e2e] bg-[#191919] p-5">
-          <p className="font-mono text-[10px] text-neutral-400">GROSS REVENUE (30D)</p>
+        <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5">
+          <p className="font-mono text-[10px] text-neutral-500">GROSS REVENUE (30D)</p>
           <div className="mt-2 font-display text-3xl font-bold sm:text-4xl">
             {formatInr(grossTotal)}
           </div>
-          <p className="mt-1 font-mono text-[10px] text-[#22c55e]">+18.4% VS PREV PERIOD</p>
+          <p className="mt-1 font-mono text-[10px] text-black">+18.4% VS PREV PERIOD</p>
         </div>
-        <div className="border border-[#2e2e2e] bg-[#191919] p-5">
-          <p className="font-mono text-[10px] text-neutral-400">NET REVENUE</p>
-          <div className="mt-2 font-display text-3xl font-bold text-[#d6ff00] sm:text-4xl">
+        <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5">
+          <p className="font-mono text-[10px] text-neutral-500">NET REVENUE</p>
+          <div className="mt-2 font-display text-3xl font-bold text-black sm:text-4xl">
             {formatInr(netTotal)}
           </div>
           <p className="mt-1 font-mono text-[10px] text-neutral-500">
             AFTER DISCOUNTS &amp; REFUNDS
           </p>
         </div>
-        <div className="border border-[#2e2e2e] bg-[#191919] p-5">
-          <p className="font-mono text-[10px] text-neutral-400">CONVERSION RATE</p>
+        <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5">
+          <p className="font-mono text-[10px] text-neutral-500">CONVERSION RATE</p>
           <div className="mt-2 font-display text-3xl font-bold sm:text-4xl">3.84%</div>
-          <p className="mt-1 font-mono text-[10px] text-[#22c55e]">+0.41% MOBILE UPI</p>
+          <p className="mt-1 font-mono text-[10px] text-black">+0.41% MOBILE UPI</p>
         </div>
-        <div className="border border-[#2e2e2e] bg-[#191919] p-5">
-          <p className="font-mono text-[10px] text-neutral-400">SIZE EXCHANGE RATE</p>
+        <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5">
+          <p className="font-mono text-[10px] text-neutral-500">SIZE EXCHANGE RATE</p>
           <div className="mt-2 font-display text-3xl font-bold sm:text-4xl">2.10%</div>
-          <p className="mt-1 font-mono text-[10px] text-[#22c55e]">-0.30% VS BENCHMARK</p>
+          <p className="mt-1 font-mono text-[10px] text-black">-0.30% VS BENCHMARK</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <div className="border border-[#2e2e2e] bg-[#191919] p-5 xl:col-span-8">
+        <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5 xl:col-span-8">
           <div className="mb-4 flex flex-wrap justify-between gap-2">
             <h2 className="font-display text-2xl font-bold">
               REVENUE VS PREVIOUS PERIOD
             </h2>
-            <span className="font-mono text-[10px] text-[#d6ff00]">
-              CURRENT (LIME) // PRIOR (MUTED)
+            <span className="font-mono text-[10px] text-black">
+              CURRENT (BLACK) // PRIOR (GRAY)
             </span>
           </div>
           <PeriodComparisonChart />
         </div>
 
-        <div className="border border-[#2e2e2e] bg-[#191919] p-5 xl:col-span-4">
+        <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5 xl:col-span-4">
           <h2 className="font-display text-2xl font-bold">SALES BY CATEGORY</h2>
           <div className="mt-5 space-y-4">
             {CATEGORY_REPORT_DATA.map((row) => {
@@ -126,11 +126,11 @@ export default function AdminAnalyticsPage() {
               return (
                 <div key={row.category}>
                   <div className="mb-1 flex justify-between font-mono text-xs">
-                    <span className="text-neutral-300">{row.category}</span>
-                    <span className="font-bold text-white">{pct}%</span>
+                    <span className="text-neutral-700">{row.category}</span>
+                    <span className="font-bold text-black">{pct}%</span>
                   </div>
-                  <div className="h-2 bg-[#101010]">
-                    <div className="h-full bg-[#d6ff00]" style={{ width: `${pct}%` }} />
+                  <div className="h-2 bg-white">
+                    <div className="h-full bg-black" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
               );
@@ -139,10 +139,10 @@ export default function AdminAnalyticsPage() {
         </div>
       </div>
 
-      <div className="overflow-x-auto border border-[#2e2e2e] bg-[#191919]">
+      <div className="overflow-x-auto border border-[#e5e5e5] bg-[#f5f5f5]">
         <table className="w-full min-w-[680px] text-left font-mono text-xs">
           <thead>
-            <tr className="border-b border-[#2e2e2e] bg-[#141414] text-[10px] text-neutral-400">
+            <tr className="border-b border-[#e5e5e5] bg-[#fafafa] text-[10px] text-neutral-500">
               <th className="px-4 py-3">CATEGORY</th>
               <th className="px-4 py-3">UNITS SOLD</th>
               <th className="px-4 py-3">GROSS SALES</th>
@@ -151,21 +151,21 @@ export default function AdminAnalyticsPage() {
               <th className="px-4 py-3 text-right">NET REVENUE</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#2e2e2e]">
+          <tbody className="divide-y divide-[#e5e5e5]">
             {CATEGORY_REPORT_DATA.map((row) => (
               <tr key={row.category}>
-                <td className="px-4 py-3.5 font-sans font-semibold text-white">
+                <td className="px-4 py-3.5 font-sans font-semibold text-black">
                   {row.category}
                 </td>
                 <td className="px-4 py-3.5">{row.units}</td>
                 <td className="px-4 py-3.5">{formatInr(row.gross)}</td>
-                <td className="px-4 py-3.5 text-neutral-400">
+                <td className="px-4 py-3.5 text-neutral-500">
                   -{formatInr(row.discounts)}
                 </td>
-                <td className="px-4 py-3.5 text-[#ef4444]">
+                <td className="px-4 py-3.5 text-black">
                   -{formatInr(row.refunds)}
                 </td>
-                <td className="px-4 py-3.5 text-right font-bold text-[#d6ff00]">
+                <td className="px-4 py-3.5 text-right font-bold text-black">
                   {formatInr(row.net)}
                 </td>
               </tr>

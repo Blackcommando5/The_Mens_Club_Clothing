@@ -45,8 +45,8 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
   }
 
   return (
-    <article className="group flex flex-col border border-[#2e2e2e] bg-[#191919] transition hover:border-[#404040]">
-      <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#141414]">
+    <article className="group flex flex-col border border-[#e5e5e5] bg-[#f5f5f5] transition hover:border-[#bdbdbd]">
+      <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#fafafa]">
         <Link href={`/product/${product.slug}`} className="block h-full w-full">
           <Image
             src={product.images[0]}
@@ -62,8 +62,8 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
             className={cn(
               "absolute left-2.5 top-2.5 px-2 py-1 font-mono text-[10px] font-bold tracking-wider",
               product.badge === "LIMITED"
-                ? "border border-[#d6ff00]/60 bg-[#101010]/90 text-[#d6ff00]"
-                : "bg-[#d6ff00] text-[#101010]"
+                ? "border border-black/60 bg-white/90 text-black"
+                : "bg-black text-white"
             )}
           >
             {product.badge}
@@ -77,8 +77,8 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
           className={cn(
             "absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center border transition",
             isSaved
-              ? "border-[#d6ff00] bg-[#d6ff00] text-[#101010]"
-              : "border-[#2e2e2e] bg-[#101010]/85 text-white hover:border-[#d6ff00]"
+              ? "border-black bg-black text-white"
+              : "border-[#e5e5e5] bg-white/90 text-black hover:border-black"
           )}
         >
           <Heart className={cn("h-3.5 w-3.5", isSaved && "fill-current")} />
@@ -87,7 +87,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
 
       <div className="flex flex-1 flex-col p-3.5 sm:p-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="truncate font-mono text-[10px] tracking-wider text-neutral-400">
+          <span className="truncate font-mono text-[10px] tracking-wider text-neutral-500">
             {product.categoryName.toUpperCase()}
           </span>
           <div className="flex items-center gap-1">
@@ -95,7 +95,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
               <span
                 key={c.colorName}
                 title={c.colorName}
-                className="h-2.5 w-2.5 rounded-full border border-neutral-500"
+                className="h-2.5 w-2.5 rounded-full border border-neutral-400"
                 style={{ backgroundColor: c.colorHex }}
               />
             ))}
@@ -104,13 +104,13 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
 
         <Link
           href={`/product/${product.slug}`}
-          className="mt-1.5 line-clamp-1 text-sm font-semibold text-white transition hover:text-[#d6ff00] sm:text-[15px]"
+          className="mt-1.5 line-clamp-1 text-sm font-semibold text-black transition hover:text-black sm:text-[15px]"
         >
           {product.name}
         </Link>
 
         <div className="mt-1.5 flex flex-wrap items-baseline gap-2 font-mono">
-          <span className="text-sm font-bold text-white">
+          <span className="text-sm font-bold text-black">
             {formatInr(product.sellingPriceInr)}
           </span>
           {product.compareAtInr && (
@@ -119,7 +119,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
             </span>
           )}
           {discount > 0 && (
-            <span className="text-[11px] font-bold text-[#d6ff00]">-{discount}%</span>
+            <span className="text-[11px] font-bold text-black">-{discount}%</span>
           )}
         </div>
 
@@ -134,10 +134,10 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
           className={cn(
             "mt-3.5 flex w-full items-center justify-center gap-1.5 border py-2.5 font-mono text-[11px] font-bold tracking-wider transition",
             !firstInStock
-              ? "cursor-not-allowed border-[#2e2e2e] bg-[#202020] text-neutral-500"
+              ? "cursor-not-allowed border-[#e5e5e5] bg-[#efefef] text-neutral-500"
               : addedFlash
-                ? "border-[#d6ff00] bg-[#d6ff00] text-[#101010]"
-                : "border-[#2e2e2e] bg-[#202020] text-white hover:border-[#d6ff00] hover:bg-[#d6ff00] hover:text-[#101010]"
+                ? "border-black bg-black text-white"
+                : "border-[#e5e5e5] bg-[#efefef] text-black hover:border-black hover:bg-black hover:text-white"
           )}
         >
           {!firstInStock ? (

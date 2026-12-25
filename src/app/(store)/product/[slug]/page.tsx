@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getProductBySlug } from "@/lib/catalog-data";
+import { getPublishedProductBySlugServer } from "@/lib/server/catalog-server";
 import { ProductDetailClient } from "@/components/store/ProductDetailClient";
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://www.themensclubclothing.shop";
+
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -12,7 +14,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getPublishedProductBySlugServer(slug);
   if (!product) notFound();
   return {
     title: `${product.name} | THE_MENS_CLUB India`,
@@ -20,7 +22,15 @@ export async function generateMetadata({
     openGraph: {
       title: `${product.name} | THE_MENS_CLUB India`,
       description: product.description,
-      images: product.images[0] ? [{ url: `${SITE_URL}${product.images[0]}` }] : [],
+      images: product.images[0]
+        ? [
+            {
+              url: product.images[0].startsWith("http")
+                ? product.images[0]
+                : `${SITE_URL}${product.images[0]}`,
+            },
+          ]
+        : [],
     },
   };
 }
@@ -31,7 +41,7 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getPublishedProductBySlugServer(slug);
   if (!product) notFound();
 
   const totalStock = product.variants.reduce((sum, v) => sum + v.stockQty, 0);
@@ -41,7 +51,9 @@ export default async function ProductDetailPage({
     name: product.name,
     sku: product.masterSku,
     description: product.description,
-    image: product.images.map((img) => (img.startsWith("http") ? img : `${SITE_URL}${img}`)),
+    image: product.images.map((img) =>
+      img.startsWith("http") ? img : `${SITE_URL}${img}`
+    ),
     brand: { "@type": "Brand", name: "THE_MENS_CLUB" },
     offers: {
       "@type": "Offer",

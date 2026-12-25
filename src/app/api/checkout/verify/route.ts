@@ -1,6 +1,9 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { COLLECTIONS } from "@/lib/firebase/collections";
+import { sendOrderConfirmedEmail } from "@/lib/server/email";
+import { getAdminDb, getAdminFieldValue } from "@/lib/server/firebase-admin";
 
 const VerifySchema = z.object({
   razorpay_order_id: z.string().min(1),
@@ -48,11 +51,71 @@ export async function POST(req: Request) {
       );
     }
 
+    const adminDb = await getAdminDb();
+    let updated = false;
+    if (adminDb) {
+      const FieldValue = await getAdminFieldValue();
+      const orderRef = adminDb.collection(COLLECTIONS.orders).doc(orderNumber);
+      let emailPayload: {
+        to: string;
+        customerName: string;
+        totalInr: number;
+        itemsSummary: string;
+        paymentMethod: string;
+      } | null = null;
+      await adminDb.runTransaction(async (tx) => {
+        const snap = await tx.get(orderRef);
+        if (!snap.exists) return;
+        const data = snap.data() as {
+          customerEmail?: string;
+          customerName?: string;
+          totalInr?: number;
+          itemsSummary?: string;
+          paymentMethod?: string;
+        };
+        if (data.customerEmail) {
+          emailPayload = {
+            to: data.customerEmail,
+            customerName: data.customerName || "Member",
+            totalInr: Number(data.totalInr ?? 0),
+            itemsSummary: data.itemsSummary || "",
+            paymentMethod: data.paymentMethod || "RAZORPAY",
+          };
+        }
+        tx.update(orderRef, {
+          paymentStatus: "PAID",
+          razorpayOrderId: razorpay_order_id,
+          razorpayPaymentId: razorpay_payment_id,
+          paymentVerifiedAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        tx.set(adminDb.collection(COLLECTIONS.auditLogs).doc(), {
+          action: "PAYMENT_VERIFIED",
+          orderNumber,
+          razorpayOrderId: razorpay_order_id,
+          razorpayPaymentId: razorpay_payment_id,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+      });
+      updated = true;
+      if (emailPayload) {
+        const ep = emailPayload as {
+          to: string;
+          customerName: string;
+          totalInr: number;
+          itemsSummary: string;
+          paymentMethod: string;
+        };
+        void sendOrderConfirmedEmail({ ...ep, orderNumber });
+      }
+    }
+
     return NextResponse.json({
       ok: true,
       verified: true,
       orderNumber,
       paymentId: razorpay_payment_id,
+      updated,
     });
   } catch (err) {
     return NextResponse.json(

@@ -48,8 +48,8 @@ export default function AdminReturnsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#2e2e2e] pb-5">
-        <p className="font-mono text-[10px] text-[#d6ff00]">
+      <div className="border-b border-[#e5e5e5] pb-5">
+        <p className="font-mono text-[10px] text-black">
           POST-PURCHASE // 7-DAY APPAREL GUARANTEE
         </p>
         <h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">
@@ -61,33 +61,33 @@ export default function AdminReturnsPage() {
         {rows.map((r) => (
           <div
             key={r.id}
-            className="flex flex-col gap-4 border border-[#2e2e2e] bg-[#191919] p-5 lg:flex-row lg:items-center lg:justify-between"
+            className="flex flex-col gap-4 border border-[#e5e5e5] bg-[#f5f5f5] p-5 lg:flex-row lg:items-center lg:justify-between"
           >
             <div>
               <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                <span className="font-bold text-[#d6ff00]">{r.id}</span>
-                <span className="text-neutral-400">ORDER #{r.orderNo}</span>
+                <span className="font-bold text-black">{r.id}</span>
+                <span className="text-neutral-500">ORDER #{r.orderNo}</span>
                 <span
                   className={cn(
                     "border px-2 py-0.5 text-[10px] font-bold",
                     r.type === "SIZE_EXCHANGE"
-                      ? "border-[#d6ff00]/50 text-[#d6ff00]"
-                      : "border-[#ef4444]/50 text-[#ef4444]"
+                      ? "border-black/50 text-black"
+                      : "border-black/50 text-black"
                   )}
                 >
                   {r.type.replace("_", " ")}
                 </span>
               </div>
-              <div className="mt-1.5 text-sm font-semibold text-white">
+              <div className="mt-1.5 text-sm font-semibold text-black">
                 {r.customer} — {r.garment}
               </div>
-              <div className="mt-0.5 text-xs text-neutral-400">
+              <div className="mt-0.5 text-xs text-neutral-500">
                 {r.detail} • Value: {formatInr(r.amountInr)}
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <span className="border border-[#404040] bg-[#101010] px-2.5 py-1.5 font-mono text-[10px] font-bold">
+              <span className="border border-[#bdbdbd] bg-white px-2.5 py-1.5 font-mono text-[10px] font-bold">
                 {r.status}
               </span>
               {r.status === "REQUESTED" && (
@@ -95,14 +95,14 @@ export default function AdminReturnsPage() {
                   <button
                     type="button"
                     onClick={() => updateStatus(r.id, "APPROVED")}
-                    className="bg-[#d6ff00] px-3.5 py-1.5 font-mono text-[10px] font-bold text-[#101010]"
+                    className="bg-black px-3.5 py-1.5 font-mono text-[10px] font-bold text-white"
                   >
                     APPROVE &amp; LOCK SIZE
                   </button>
                   <button
                     type="button"
                     onClick={() => updateStatus(r.id, "REJECTED")}
-                    className="border border-[#ef4444]/60 px-3.5 py-1.5 font-mono text-[10px] font-bold text-[#ef4444]"
+                    className="border border-black/60 px-3.5 py-1.5 font-mono text-[10px] font-bold text-black"
                   >
                     REJECT
                   </button>
@@ -112,7 +112,7 @@ export default function AdminReturnsPage() {
                 <button
                   type="button"
                   onClick={() => updateStatus(r.id, "PICKUP_SCHEDULED")}
-                  className="border border-[#d6ff00] px-3.5 py-1.5 font-mono text-[10px] font-bold text-[#d6ff00]"
+                  className="border border-black px-3.5 py-1.5 font-mono text-[10px] font-bold text-black"
                 >
                   BOOK REVERSE PICKUP
                 </button>
@@ -121,7 +121,7 @@ export default function AdminReturnsPage() {
                 <button
                   type="button"
                   onClick={() => updateStatus(r.id, "COMPLETED")}
-                  className="bg-[#22c55e] px-3.5 py-1.5 font-mono text-[10px] font-bold text-[#101010]"
+                  className="bg-black px-3.5 py-1.5 font-mono text-[10px] font-bold text-white"
                 >
                   MARK COMPLETED
                 </button>

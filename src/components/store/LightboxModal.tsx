@@ -29,7 +29,7 @@ export function LightboxModal({
         type="button"
         onClick={onClose}
         aria-label="Close zoom"
-        className="absolute right-4 top-4 z-10 border border-[#404040] bg-[#191919] p-2.5 text-white hover:border-[#d6ff00] hover:text-[#d6ff00]"
+        className="absolute right-4 top-4 z-10 border border-[#bdbdbd] bg-[#f5f5f5] p-2.5 text-black hover:border-black hover:text-black"
       >
         <X className="h-5 w-5" />
       </button>
@@ -40,7 +40,7 @@ export function LightboxModal({
             type="button"
             onClick={prev}
             aria-label="Previous image"
-            className="absolute left-4 top-1/2 z-10 -translate-y-1/2 border border-[#404040] bg-[#191919] p-2.5 text-white hover:border-[#d6ff00]"
+            className="absolute left-4 top-1/2 z-10 -translate-y-1/2 border border-[#bdbdbd] bg-[#f5f5f5] p-2.5 text-black hover:border-black"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -48,7 +48,7 @@ export function LightboxModal({
             type="button"
             onClick={next}
             aria-label="Next image"
-            className="absolute right-4 top-1/2 z-10 -translate-y-1/2 border border-[#404040] bg-[#191919] p-2.5 text-white hover:border-[#d6ff00]"
+            className="absolute right-4 top-1/2 z-10 -translate-y-1/2 border border-[#bdbdbd] bg-[#f5f5f5] p-2.5 text-black hover:border-black"
           >
             <ChevronRight className="h-5 w-5" />
           </button>
@@ -63,7 +63,7 @@ export function LightboxModal({
           className="object-contain"
         />
       </div>
-      <div className="absolute bottom-5 font-mono text-xs text-neutral-400">
+      <div className="absolute bottom-5 font-mono text-xs text-neutral-300">
         {title.toUpperCase()} // {activeIndex + 1} / {images.length}
       </div>
     </div>

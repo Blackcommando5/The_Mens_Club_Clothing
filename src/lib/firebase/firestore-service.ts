@@ -39,14 +39,52 @@ export interface SavedAddress {
 }
 
 export interface CmsBannerDoc {
-  slot: "ANNOUNCEMENT_BAR" | "HERO_MAIN";
+  slot: "ANNOUNCEMENT_BAR" | "HERO_MAIN" | "STYLE_OF_WEEK";
   headline: string;
   subtext?: string;
   ctaLabel?: string;
   ctaHref?: string;
   imageUrl?: string;
   isLive: boolean;
+  bundlePriceInr?: number;
+  bundleSaveInr?: number;
+  bundleProductIds?: string[];
+  eyebrow?: string;
 }
+
+export interface JournalPostDoc {
+  id: string;
+  issue: number;
+  date: string;
+  readTime: string;
+  title: string;
+  excerpt: string;
+  image: string;
+  isPublished: boolean;
+}
+
+export interface AuditLogRecord {
+  id: string;
+  action: string;
+  orderNumber?: string;
+  staffEmail?: string;
+  amountInr?: number;
+  detail?: string;
+  createdAtLabel: string;
+}
+
+export const DEFAULT_STYLE_OF_WEEK: CmsBannerDoc = {
+  slot: "STYLE_OF_WEEK",
+  eyebrow: "STYLE OF THE WEEK // LOOK 07",
+  headline: "THE CONCRETE MONOLITH",
+  subtext:
+    "Layered tonal armor built for winter nights: Heavy Wool Overshirt over the 420GSM Box Tee, anchored by Stealth 8-Pocket Ripstop Cargos.",
+  imageUrl: "/images/editorial-monolith.jpg",
+  bundlePriceInr: 8499,
+  bundleSaveInr: 1298,
+  bundleProductIds: ["prod-003", "prod-001", "prod-002"],
+  isLive: true,
+};
 
 export interface CustomerDirectoryRecord {
   uid: string;
@@ -646,4 +684,105 @@ export async function adjustCustomerPointsFs(uid: string, delta: number): Promis
     clubPoints: increment(delta),
     updatedAt: serverTimestamp(),
   });
+}
+
+// ============================================================
+// JOURNAL CMS CRUD & AUDIT LOGS (ADMIN)
+// ============================================================
+
+export async function listJournalPostsFs(): Promise<JournalPostDoc[]> {
+  const db = getFirestoreDb();
+  if (!db) {
+    return JOURNAL_POSTS.map((p) => ({
+      ...p,
+      id: `issue-${p.issue}`,
+      isPublished: true,
+    }));
+  }
+  try {
+    const snap = await getDocs(collection(db, COLLECTIONS.journal));
+    if (snap.empty) {
+      return JOURNAL_POSTS.map((p) => ({
+        ...p,
+        id: `issue-${p.issue}`,
+        isPublished: true,
+      }));
+    }
+    return snap.docs
+      .map((d) => ({
+        ...(d.data() as Omit<JournalPostDoc, "id">),
+        id: d.id,
+      }))
+      .sort((a, b) => Number(b.issue || 0) - Number(a.issue || 0));
+  } catch {
+    return JOURNAL_POSTS.map((p) => ({
+      ...p,
+      id: `issue-${p.issue}`,
+      isPublished: true,
+    }));
+  }
+}
+
+export async function saveJournalPostFs(post: JournalPostDoc): Promise<void> {
+  const db = getFirestoreDb();
+  if (!db) throw new Error("Firebase Firestore is not configured.");
+  await setDoc(
+    doc(db, COLLECTIONS.journal, post.id),
+    {
+      issue: Number(post.issue) || 1,
+      date: post.date.trim(),
+      readTime: post.readTime.trim(),
+      title: post.title.trim(),
+      excerpt: post.excerpt.trim(),
+      image: post.image.trim() || "/images/editorial-atelier.jpg",
+      isPublished: Boolean(post.isPublished),
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
+}
+
+export async function deleteJournalPostFs(id: string): Promise<void> {
+  const db = getFirestoreDb();
+  if (!db) throw new Error("Firebase Firestore is not configured.");
+  await deleteDoc(doc(db, COLLECTIONS.journal, id));
+}
+
+export async function listAuditLogsFs(maxItems = 30): Promise<AuditLogRecord[]> {
+  const db = getFirestoreDb();
+  if (!db) return [];
+  try {
+    const snap = await getDocs(
+      query(collection(db, COLLECTIONS.auditLogs), orderBy("createdAt", "desc"))
+    );
+    return snap.docs.slice(0, maxItems).map((d) => {
+      const data = d.data() as Record<string, unknown>;
+      const ts = data.createdAt as { toDate?: () => Date } | undefined;
+      const dt = ts?.toDate ? ts.toDate() : null;
+      return {
+        id: d.id,
+        action: String(data.action ?? "EVENT"),
+        orderNumber: data.orderNumber ? String(data.orderNumber) : undefined,
+        staffEmail: data.staffEmail ? String(data.staffEmail) : undefined,
+        amountInr: typeof data.amountInr === "number" ? data.amountInr : undefined,
+        detail: data.awb
+          ? `${String(data.courier ?? "")} // ${String(data.awb)}`
+          : data.razorpayPaymentId
+            ? String(data.razorpayPaymentId)
+            : data.variantSku
+              ? `${String(data.variantSku)} (${String(data.notifiedCount ?? 0)} notified)`
+              : undefined,
+        createdAtLabel: dt
+          ? dt.toLocaleString("en-IN", {
+              day: "2-digit",
+              month: "short",
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : "Just now",
+      };
+    });
+  } catch {
+    return [];
+  }
 }

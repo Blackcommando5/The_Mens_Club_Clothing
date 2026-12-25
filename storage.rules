@@ -5,15 +5,23 @@ service firebase.storage {
       return request.auth != null;
     }
 
-    // Public garment photography (uploads restricted to authenticated users; lock further to custom claims in production)
+    function isStaff() {
+      return isSignedIn() &&
+        firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) &&
+        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role in [
+          'SUPER_ADMIN', 'MERCHANDISER', 'WAREHOUSE', 'SUPPORT', 'ANALYST'
+        ];
+    }
+
+    // Public garment photography (uploads restricted to staff roles)
     match /products/{allPaths=**} {
       allow read: if true;
-      allow write: if isSignedIn() && request.resource.size < 8 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+      allow write: if isStaff() && request.resource.size < 8 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
     }
 
     match /editorial/{allPaths=**} {
       allow read: if true;
-      allow write: if isSignedIn() && request.resource.size < 8 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+      allow write: if isStaff() && request.resource.size < 8 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
     }
 
     // Return / exchange proof photos scoped by user ID

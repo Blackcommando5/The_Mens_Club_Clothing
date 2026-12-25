@@ -52,52 +52,52 @@ export default function AdminLoginPage() {
 
   return (
     <div className="flex min-h-[82vh] items-center justify-center px-4">
-      <div className="w-full max-w-md border border-[#2e2e2e] bg-[#191919] p-6 sm:p-8">
+      <div className="w-full max-w-md border border-[#e5e5e5] bg-[#f5f5f5] p-6 sm:p-8">
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 bg-[#d6ff00]" />
+          <span className="h-2.5 w-2.5 bg-black" />
           <span className="font-display text-2xl font-bold">THE_MENS_CLUB</span>
-          <span className="bg-[#d6ff00] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#101010]">
+          <span className="bg-black px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
             ADMIN
           </span>
         </div>
         <h1 className="mt-4 font-display text-3xl font-bold">STAFF SIGN IN</h1>
-        <p className="mt-1 flex items-center gap-1.5 font-mono text-[11px] text-neutral-400">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#d6ff00]" /> FIREBASE AUTH // RBAC PROTECTED
+        <p className="mt-1 flex items-center gap-1.5 font-mono text-[11px] text-neutral-500">
+          <ShieldCheck className="h-3.5 w-3.5 text-black" /> FIREBASE AUTH // RBAC PROTECTED
         </p>
 
         <form onSubmit={handleLogin} className="mt-6 space-y-4">
           {error && (
-            <div className="border border-[#ef4444]/60 bg-[#ef4444]/10 p-3 font-mono text-[11px] text-[#ef4444]">
+            <div className="border border-black/60 bg-[#f5f5f5] p-3 font-mono text-[11px] text-black">
               {error}
             </div>
           )}
 
           <div>
-            <label className="font-mono text-[10px] text-neutral-400">WORK EMAIL</label>
+            <label className="font-mono text-[10px] text-neutral-500">WORK EMAIL</label>
             <input
               required
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@themensclub.in"
-              className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3.5 py-2.5 font-mono text-sm focus:border-[#d6ff00] focus:outline-none"
+              className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3.5 py-2.5 font-mono text-sm focus:border-black focus:outline-none"
             />
           </div>
           <div>
-            <label className="font-mono text-[10px] text-neutral-400">PASSWORD</label>
+            <label className="font-mono text-[10px] text-neutral-500">PASSWORD</label>
             <input
               required
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3.5 py-2.5 font-mono text-sm focus:border-[#d6ff00] focus:outline-none"
+              className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3.5 py-2.5 font-mono text-sm focus:border-black focus:outline-none"
             />
           </div>
           <button
             type="submit"
             disabled={submitting}
-            className="w-full bg-[#d6ff00] py-3 font-mono text-xs font-bold tracking-wider text-[#101010] hover:bg-[#c5eb00] disabled:opacity-60"
+            className="w-full bg-black py-3 font-mono text-xs font-bold tracking-wider text-white hover:bg-neutral-800 disabled:opacity-60"
           >
             {submitting ? "VERIFYING..." : "ENTER ADMIN CONSOLE →"}
           </button>

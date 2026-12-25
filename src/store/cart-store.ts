@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { COUPONS } from "@/lib/catalog-data";
+import { COUPONS, type CouponRule } from "@/lib/catalog-data";
 import { FREE_SHIPPING_THRESHOLD_INR, FLAT_SHIPPING_FEE_INR } from "@/lib/utils";
 
 export interface CartEntry {
@@ -17,15 +17,19 @@ export interface CartEntry {
   quantity: number;
 }
 
+type AppliedCouponMeta = Pick<CouponRule, "code" | "label" | "type" | "value" | "minSpendInr">;
+
 interface CartState {
   items: CartEntry[];
   couponCode: string | null;
+  couponRule: AppliedCouponMeta | null;
   wishlistSlugs: string[];
   addItem: (entry: Omit<CartEntry, "quantity">, qty?: number) => void;
   updateQty: (variantSku: string, quantity: number) => void;
   removeItem: (variantSku: string) => void;
   clearCart: () => void;
   applyCoupon: (code: string) => { ok: boolean; message: string };
+  setVerifiedCoupon: (rule: AppliedCouponMeta) => void;
   removeCoupon: () => void;
   toggleWishlist: (productSlug: string) => void;
 }
@@ -35,6 +39,7 @@ export const useCartStore = create<CartState>()(
     (set, get) => ({
       items: [],
       couponCode: null,
+      couponRule: null,
       wishlistSlugs: [],
       addItem: (entry, qty = 1) =>
         set((state) => {
@@ -63,7 +68,7 @@ export const useCartStore = create<CartState>()(
         set((state) => ({
           items: state.items.filter((i) => i.variantSku !== variantSku),
         })),
-      clearCart: () => set({ items: [], couponCode: null }),
+      clearCart: () => set({ items: [], couponCode: null, couponRule: null }),
       applyCoupon: (rawCode) => {
         const code = rawCode.trim().toUpperCase();
         const coupon = COUPONS.find((c) => c.code === code && c.isActive);
@@ -77,10 +82,20 @@ export const useCartStore = create<CartState>()(
             message: `Add ₹${(coupon.minSpendInr - subtotal).toLocaleString("en-IN")} more to use ${code}.`,
           };
         }
-        set({ couponCode: code });
+        set({
+          couponCode: code,
+          couponRule: {
+            code: coupon.code,
+            label: coupon.label,
+            type: coupon.type,
+            value: coupon.value,
+            minSpendInr: coupon.minSpendInr,
+          },
+        });
         return { ok: true, message: `${code} applied — ${coupon.label}` };
       },
-      removeCoupon: () => set({ couponCode: null }),
+      setVerifiedCoupon: (rule) => set({ couponCode: rule.code, couponRule: rule }),
+      removeCoupon: () => set({ couponCode: null, couponRule: null }),
       toggleWishlist: (productSlug) =>
         set((state) => ({
           wishlistSlugs: state.wishlistSlugs.includes(productSlug)
@@ -92,9 +107,18 @@ export const useCartStore = create<CartState>()(
   )
 );
 
-export function computeCartTotals(items: CartEntry[], couponCode: string | null) {
+export function computeCartTotals(
+  items: CartEntry[],
+  couponCode: string | null,
+  couponRule?: AppliedCouponMeta | null
+) {
   const subtotal = items.reduce((sum, i) => sum + i.unitPriceInr * i.quantity, 0);
-  const coupon = couponCode ? COUPONS.find((c) => c.code === couponCode && c.isActive) : null;
+  const coupon =
+    couponRule && couponCode && couponRule.code === couponCode
+      ? couponRule
+      : couponCode
+        ? COUPONS.find((c) => c.code === couponCode && c.isActive)
+        : null;
 
   let discount = 0;
   let freeShipCoupon = false;

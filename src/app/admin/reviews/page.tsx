@@ -60,8 +60,8 @@ export default function AdminReviewsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#2e2e2e] pb-5">
-        <p className="font-mono text-[10px] text-[#d6ff00]">
+      <div className="border-b border-[#e5e5e5] pb-5">
+        <p className="font-mono text-[10px] text-black">
           UGC MODERATION // FIT FEEDBACK
         </p>
         <h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">
@@ -73,21 +73,21 @@ export default function AdminReviewsPage() {
         {reviews.map((r) => (
           <div
             key={r.id}
-            className="flex flex-col gap-4 border border-[#2e2e2e] bg-[#191919] p-5 lg:flex-row lg:items-center lg:justify-between"
+            className="flex flex-col gap-4 border border-[#e5e5e5] bg-[#f5f5f5] p-5 lg:flex-row lg:items-center lg:justify-between"
           >
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
-                <span className="flex items-center gap-1 font-bold text-[#d6ff00]">
+                <span className="flex items-center gap-1 font-bold text-black">
                   {r.rating}.0 <Star className="h-3 w-3 fill-current" />
                 </span>
-                <span className="border border-[#404040] bg-[#101010] px-2 py-0.5 text-neutral-300">
+                <span className="border border-[#bdbdbd] bg-white px-2 py-0.5 text-neutral-700">
                   {r.fit.replaceAll("_", " ")}
                 </span>
-                <span className="text-neutral-400">
+                <span className="text-neutral-500">
                   {r.customer} • {r.product}
                 </span>
               </div>
-              <p className="text-sm text-neutral-200">{r.body}</p>
+              <p className="text-sm text-neutral-800">{r.body}</p>
             </div>
 
             <div className="flex items-center gap-2">
@@ -95,10 +95,10 @@ export default function AdminReviewsPage() {
                 className={cn(
                   "border px-2.5 py-1 font-mono text-[10px] font-bold",
                   r.status === "APPROVED"
-                    ? "border-[#22c55e]/60 text-[#22c55e]"
+                    ? "border-black/60 text-black"
                     : r.status === "HIDDEN"
-                      ? "border-[#ef4444]/60 text-[#ef4444]"
-                      : "border-amber-400/60 text-amber-400"
+                      ? "border-black/60 text-black"
+                      : "border-black/60 text-black"
                 )}
               >
                 {r.status}
@@ -106,14 +106,14 @@ export default function AdminReviewsPage() {
               <button
                 type="button"
                 onClick={() => setStatus(r.id, "APPROVED")}
-                className="bg-[#d6ff00] px-3 py-1.5 font-mono text-[10px] font-bold text-[#101010]"
+                className="bg-black px-3 py-1.5 font-mono text-[10px] font-bold text-white"
               >
                 APPROVE
               </button>
               <button
                 type="button"
                 onClick={() => setStatus(r.id, "HIDDEN")}
-                className="border border-[#404040] px-3 py-1.5 font-mono text-[10px] font-bold text-neutral-300"
+                className="border border-[#bdbdbd] px-3 py-1.5 font-mono text-[10px] font-bold text-neutral-700"
               >
                 HIDE
               </button>

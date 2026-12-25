@@ -164,10 +164,10 @@ export function ProductEditorClient({
 
   return (
     <form onSubmit={handlePublish} className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2e2e2e] pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e5e5e5] pb-5">
         <div>
-          <p className="font-mono text-[10px] text-neutral-400">
-            <Link href="/admin/products" className="hover:text-[#d6ff00]">
+          <p className="font-mono text-[10px] text-neutral-500">
+            <Link href="/admin/products" className="hover:text-black">
               PRODUCTS
             </Link>{" "}
             / {isNew ? "NEW GARMENT" : `EDIT ${product.masterSku}`}
@@ -179,14 +179,14 @@ export function ProductEditorClient({
         <div className="flex flex-wrap gap-2">
           <Link
             href="/admin/products"
-            className="border border-[#2e2e2e] bg-[#191919] px-4 py-2.5 font-mono text-xs font-bold text-neutral-300"
+            className="border border-[#e5e5e5] bg-[#f5f5f5] px-4 py-2.5 font-mono text-xs font-bold text-neutral-700"
           >
             DISCARD
           </Link>
           <button
             type="submit"
             disabled={saving}
-            className="flex items-center gap-1.5 bg-[#d6ff00] px-6 py-2.5 font-mono text-xs font-bold text-[#101010] hover:bg-[#c5eb00] disabled:opacity-60"
+            className="flex items-center gap-1.5 bg-black px-6 py-2.5 font-mono text-xs font-bold text-white hover:bg-neutral-800 disabled:opacity-60"
           >
             {saved && <Check className="h-4 w-4" />}
             {saving
@@ -202,13 +202,13 @@ export function ProductEditorClient({
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <div className="space-y-6 xl:col-span-8">
-          <div className="border border-[#2e2e2e] bg-[#191919] p-5 sm:p-6">
+          <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5 sm:p-6">
             <h2 className="font-display text-2xl font-bold">
               1. BASIC INFORMATION &amp; DESCRIPTION
             </h2>
             <div className="mt-4 space-y-4">
               <div>
-                <label className="font-mono text-[11px] text-neutral-400">
+                <label className="font-mono text-[11px] text-neutral-500">
                   PRODUCT NAME *
                 </label>
                 <input
@@ -216,34 +216,34 @@ export function ProductEditorClient({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g., Heavyweight Relaxed Poplin Shirt"
-                  className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3.5 py-2.5 text-sm focus:border-[#d6ff00] focus:outline-none"
+                  className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3.5 py-2.5 text-sm focus:border-black focus:outline-none"
                 />
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="font-mono text-[11px] text-neutral-400">
+                  <label className="font-mono text-[11px] text-neutral-500">
                     URL SLUG
                   </label>
                   <input
                     value={slug}
                     onChange={(e) => setSlug(e.target.value)}
                     placeholder="heavyweight-poplin-shirt"
-                    className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3.5 py-2.5 font-mono text-xs focus:border-[#d6ff00] focus:outline-none"
+                    className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3.5 py-2.5 font-mono text-xs focus:border-black focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="font-mono text-[11px] text-neutral-400">
+                  <label className="font-mono text-[11px] text-neutral-500">
                     MASTER SKU
                   </label>
                   <input
                     value={sku}
                     onChange={(e) => setSku(e.target.value)}
-                    className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3.5 py-2.5 font-mono text-xs focus:border-[#d6ff00] focus:outline-none"
+                    className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3.5 py-2.5 font-mono text-xs focus:border-black focus:outline-none"
                   />
                 </div>
               </div>
               <div>
-                <label className="font-mono text-[11px] text-neutral-400">
+                <label className="font-mono text-[11px] text-neutral-500">
                   GARMENT DESCRIPTION
                 </label>
                 <textarea
@@ -251,16 +251,16 @@ export function ProductEditorClient({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Describe fabric GSM, fit drape, stitching & hardware..."
-                  className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3.5 py-2.5 text-sm focus:border-[#d6ff00] focus:outline-none"
+                  className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3.5 py-2.5 text-sm focus:border-black focus:outline-none"
                 />
               </div>
             </div>
           </div>
 
-          <div className="border border-[#2e2e2e] bg-[#191919] p-5 sm:p-6">
+          <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-2xl font-bold">2. GARMENT MEDIA</h2>
-              <span className="font-mono text-[10px] text-neutral-400">
+              <span className="font-mono text-[10px] text-neutral-500">
                 FIREBASE STORAGE // MAX 8 MB • JPG / PNG / WEBP
               </span>
             </div>
@@ -276,10 +276,10 @@ export function ProductEditorClient({
               {images.map((img, i) => (
                 <div
                   key={`${img}-${i}`}
-                  className="group relative aspect-[3/4] overflow-hidden border border-[#d6ff00]/60 bg-[#101010]"
+                  className="group relative aspect-[3/4] overflow-hidden border border-black/60 bg-white"
                 >
                   <Image src={img} alt={name || "Garment"} fill className="object-cover object-top" />
-                  <span className="absolute left-2 top-2 bg-[#d6ff00] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#101010]">
+                  <span className="absolute left-2 top-2 bg-black px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
                     {i === 0 ? "MAIN" : `0${i + 1}`}
                   </span>
                   <div className="absolute right-1.5 top-1.5 flex gap-1 opacity-100 sm:opacity-0 sm:transition sm:group-hover:opacity-100">
@@ -288,7 +288,7 @@ export function ProductEditorClient({
                         type="button"
                         onClick={() => promoteToMain(i)}
                         title="Set as main image"
-                        className="border border-[#2e2e2e] bg-[#101010]/90 p-1 text-[#d6ff00] hover:border-[#d6ff00]"
+                        className="border border-[#e5e5e5] bg-white/90 p-1 text-black hover:border-black"
                       >
                         <Star className="h-3 w-3" />
                       </button>
@@ -297,7 +297,7 @@ export function ProductEditorClient({
                       type="button"
                       onClick={() => void removeImage(i)}
                       title="Remove image"
-                      className="border border-[#2e2e2e] bg-[#101010]/90 p-1 text-[#ef4444] hover:border-[#ef4444]"
+                      className="border border-[#e5e5e5] bg-white/90 p-1 text-black hover:border-black"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -308,7 +308,7 @@ export function ProductEditorClient({
                 type="button"
                 disabled={uploadingPct !== null}
                 onClick={() => fileInputRef.current?.click()}
-                className="flex aspect-[3/4] flex-col items-center justify-center gap-2 border border-dashed border-[#404040] bg-[#101010] font-mono text-[10px] text-neutral-400 hover:border-[#d6ff00] hover:text-[#d6ff00] disabled:opacity-60"
+                className="flex aspect-[3/4] flex-col items-center justify-center gap-2 border border-dashed border-[#bdbdbd] bg-white font-mono text-[10px] text-neutral-500 hover:border-black hover:text-black disabled:opacity-60"
               >
                 <Upload className="h-5 w-5" />
                 {uploadingPct !== null ? `UPLOADING ${uploadingPct}%` : "ADD VIEW"}
@@ -316,24 +316,24 @@ export function ProductEditorClient({
             </div>
           </div>
 
-          <div className="border border-[#2e2e2e] bg-[#191919] p-5 sm:p-6">
+          <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5 sm:p-6">
             <h2 className="font-display text-2xl font-bold">
               3. INR PRICING, GST SLAB &amp; VARIANT MATRIX
             </h2>
             <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
               <div>
-                <label className="font-mono text-[10px] text-neutral-400">
+                <label className="font-mono text-[10px] text-neutral-500">
                   SELLING PRICE (₹)
                 </label>
                 <input
                   type="number"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
-                  className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-sm focus:border-[#d6ff00] focus:outline-none"
+                  className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3 py-2 font-mono text-sm focus:border-black focus:outline-none"
                 />
               </div>
               <div>
-                <label className="font-mono text-[10px] text-neutral-400">
+                <label className="font-mono text-[10px] text-neutral-500">
                   MRP / COMPARE (₹)
                 </label>
                 <input
@@ -341,11 +341,11 @@ export function ProductEditorClient({
                   value={compareAt}
                   onChange={(e) => setCompareAt(e.target.value)}
                   placeholder="Optional"
-                  className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-sm focus:border-[#d6ff00] focus:outline-none"
+                  className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3 py-2 font-mono text-sm focus:border-black focus:outline-none"
                 />
               </div>
               <div>
-                <label className="font-mono text-[10px] text-neutral-400">
+                <label className="font-mono text-[10px] text-neutral-500">
                   COST PRICE (₹)
                 </label>
                 <input
@@ -353,14 +353,14 @@ export function ProductEditorClient({
                   value={costPrice}
                   onChange={(e) => setCostPrice(e.target.value)}
                   placeholder="e.g. 680"
-                  className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-sm focus:border-[#d6ff00] focus:outline-none"
+                  className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3 py-2 font-mono text-sm focus:border-black focus:outline-none"
                 />
               </div>
               <div>
-                <label className="font-mono text-[10px] text-neutral-400">
+                <label className="font-mono text-[10px] text-neutral-500">
                   AUTO GST SLAB
                 </label>
-                <div className="mt-1.5 border border-[#d6ff00]/50 bg-[#101010] px-3 py-2 font-mono text-xs font-bold text-[#d6ff00]">
+                <div className="mt-1.5 border border-black/50 bg-white px-3 py-2 font-mono text-xs font-bold text-black">
                   Apparel GST {gstSlab}%
                 </div>
               </div>
@@ -370,7 +370,7 @@ export function ProductEditorClient({
               <div className="mt-6 overflow-x-auto">
                 <table className="w-full min-w-[540px] font-mono text-xs">
                   <thead>
-                    <tr className="border-b border-[#2e2e2e] text-left text-[10px] text-neutral-400">
+                    <tr className="border-b border-[#e5e5e5] text-left text-[10px] text-neutral-500">
                       <th className="py-2">COLOR / SIZE</th>
                       <th className="py-2">VARIANT SKU</th>
                       <th className="py-2">PRICE</th>
@@ -378,23 +378,23 @@ export function ProductEditorClient({
                       <th className="py-2">STATUS</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#2e2e2e]">
+                  <tbody className="divide-y divide-[#e5e5e5]">
                     {product.variants.map((v) => (
                       <tr key={v.sku}>
-                        <td className="py-2.5 text-white">
+                        <td className="py-2.5 text-black">
                           {v.colorName} / {v.size}
                         </td>
-                        <td className="py-2.5 text-neutral-400">{v.sku}</td>
-                        <td className="py-2.5 text-white">{formatInr(Number(price) || 0)}</td>
-                        <td className="py-2.5 font-bold text-white">{v.stockQty}</td>
+                        <td className="py-2.5 text-neutral-500">{v.sku}</td>
+                        <td className="py-2.5 text-black">{formatInr(Number(price) || 0)}</td>
+                        <td className="py-2.5 font-bold text-black">{v.stockQty}</td>
                         <td className="py-2.5">
                           <span
                             className={
                               v.stockQty === 0
-                                ? "text-[#ef4444]"
+                                ? "text-black"
                                 : v.stockQty <= v.lowStockThreshold
-                                  ? "text-amber-400"
-                                  : "text-[#22c55e]"
+                                  ? "text-black"
+                                  : "text-black"
                             }
                           >
                             {v.stockQty === 0
@@ -410,7 +410,7 @@ export function ProductEditorClient({
                 </table>
               </div>
             ) : (
-              <p className="mt-5 border border-dashed border-[#404040] bg-[#101010] p-4 font-mono text-[11px] text-neutral-400">
+              <p className="mt-5 border border-dashed border-[#bdbdbd] bg-white p-4 font-mono text-[11px] text-neutral-500">
                 Save basic info to auto-generate Color × Size variants (Alpha S–XL for tops / Waist 28–36 for bottoms).
               </p>
             )}
@@ -418,29 +418,29 @@ export function ProductEditorClient({
         </div>
 
         <div className="space-y-6 xl:col-span-4">
-          <div className="border border-[#2e2e2e] bg-[#191919] p-5">
+          <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5">
             <h2 className="font-display text-2xl font-bold">
               PUBLISHING &amp; ORGANIZATION
             </h2>
             <div className="mt-4 space-y-4">
               <div>
-                <label className="font-mono text-[10px] text-neutral-400">STATUS</label>
+                <label className="font-mono text-[10px] text-neutral-500">STATUS</label>
                 <select
                   defaultValue={product?.status ?? "DRAFT"}
-                  className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 text-xs"
+                  className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3 py-2 text-xs"
                 >
                   <option value="PUBLISHED">Published (Live)</option>
                   <option value="DRAFT">Draft</option>
                 </select>
               </div>
               <div>
-                <label className="font-mono text-[10px] text-neutral-400">
+                <label className="font-mono text-[10px] text-neutral-500">
                   CLOTHING CATEGORY
                 </label>
                 <select
                   value={categorySlug}
                   onChange={(e) => setCategorySlug(e.target.value)}
-                  className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 text-xs"
+                  className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3 py-2 text-xs"
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c.id} value={c.slug}>{c.name}</option>
@@ -448,34 +448,34 @@ export function ProductEditorClient({
                 </select>
               </div>
               <div>
-                <label className="font-mono text-[10px] text-neutral-400">
+                <label className="font-mono text-[10px] text-neutral-500">
                   HSN CODE (INDIA)
                 </label>
                 <input
                   value={hsnCode}
                   onChange={(e) => setHsnCode(e.target.value)}
-                  className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-xs"
+                  className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3 py-2 font-mono text-xs"
                 />
               </div>
             </div>
           </div>
 
-          <div className="border border-[#2e2e2e] bg-[#191919] p-5">
+          <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5">
             <h2 className="font-display text-2xl font-bold">SHIPPING &amp; SEO</h2>
             <div className="mt-4 space-y-4">
               <div>
-                <label className="font-mono text-[10px] text-neutral-400">
+                <label className="font-mono text-[10px] text-neutral-500">
                   PACKAGE WEIGHT (GRAMS)
                 </label>
                 <input
                   type="number"
                   value={weightGrams}
                   onChange={(e) => setWeightGrams(e.target.value)}
-                  className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-xs"
+                  className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3 py-2 font-mono text-xs"
                 />
               </div>
               <div>
-                <label className="font-mono text-[10px] text-neutral-400">
+                <label className="font-mono text-[10px] text-neutral-500">
                   META TITLE
                 </label>
                 <input
@@ -483,7 +483,7 @@ export function ProductEditorClient({
                     product ? `${product.name} | THE_MENS_CLUB India` : ""
                   }
                   placeholder="Garment Name | THE_MENS_CLUB India"
-                  className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 text-xs"
+                  className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3 py-2 text-xs"
                 />
               </div>
             </div>

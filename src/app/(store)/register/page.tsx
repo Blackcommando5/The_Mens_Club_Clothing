@@ -36,55 +36,55 @@ export default function RegisterPage() {
 
   return (
     <div className="mx-auto flex min-h-[75vh] max-w-[1440px] items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md border border-[#2e2e2e] bg-[#191919] p-6 sm:p-8">
-        <p className="font-mono text-[11px] font-bold text-[#d6ff00]">
+      <div className="w-full max-w-md border border-[#e5e5e5] bg-[#f5f5f5] p-6 sm:p-8">
+        <p className="font-mono text-[11px] font-bold text-black">
           JOIN THE CLUB // +250 WELCOME POINTS
         </p>
         <h1 className="mt-2 font-display text-4xl font-bold">CREATE ACCOUNT</h1>
-        <p className="mt-1 text-xs text-neutral-400">
+        <p className="mt-1 text-xs text-neutral-500">
           24-hour early access to Drop 04 restocks &amp; effortless size exchanges.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {error && (
-            <div className="border border-[#ef4444]/60 bg-[#ef4444]/10 p-3 font-mono text-[11px] text-[#ef4444]">
+            <div className="border border-black/60 bg-[#f5f5f5] p-3 font-mono text-[11px] text-black">
               {error}
             </div>
           )}
 
           <div>
-            <label className="font-mono text-[10px] text-neutral-400">FULL NAME *</label>
+            <label className="font-mono text-[10px] text-neutral-500">FULL NAME *</label>
             <input
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Rohan Mehta"
-              className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3.5 py-2.5 text-sm focus:border-[#d6ff00] focus:outline-none"
+              className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3.5 py-2.5 text-sm focus:border-black focus:outline-none"
             />
           </div>
           <div>
-            <label className="font-mono text-[10px] text-neutral-400">MOBILE (+91) *</label>
+            <label className="font-mono text-[10px] text-neutral-500">MOBILE (+91) *</label>
             <input
               required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="9820144120"
-              className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3.5 py-2.5 font-mono text-sm focus:border-[#d6ff00] focus:outline-none"
+              className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3.5 py-2.5 font-mono text-sm focus:border-black focus:outline-none"
             />
           </div>
           <div>
-            <label className="font-mono text-[10px] text-neutral-400">EMAIL *</label>
+            <label className="font-mono text-[10px] text-neutral-500">EMAIL *</label>
             <input
               required
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="rohan@example.in"
-              className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3.5 py-2.5 font-mono text-sm focus:border-[#d6ff00] focus:outline-none"
+              className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3.5 py-2.5 font-mono text-sm focus:border-black focus:outline-none"
             />
           </div>
           <div>
-            <label className="font-mono text-[10px] text-neutral-400">PASSWORD *</label>
+            <label className="font-mono text-[10px] text-neutral-500">PASSWORD *</label>
             <input
               required
               type="password"
@@ -92,21 +92,21 @@ export default function RegisterPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Minimum 6 characters"
-              className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3.5 py-2.5 font-mono text-sm focus:border-[#d6ff00] focus:outline-none"
+              className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3.5 py-2.5 font-mono text-sm focus:border-black focus:outline-none"
             />
           </div>
           <button
             type="submit"
             disabled={submitting}
-            className="w-full bg-[#d6ff00] py-3 font-mono text-xs font-bold tracking-wider text-[#101010] hover:bg-[#c5eb00] disabled:opacity-60"
+            className="w-full bg-black py-3 font-mono text-xs font-bold tracking-wider text-white hover:bg-neutral-800 disabled:opacity-60"
           >
             {submitting ? "CREATING ACCOUNT..." : "CREATE ACCOUNT & JOIN →"}
           </button>
         </form>
 
-        <div className="mt-6 border-t border-[#2e2e2e] pt-4 text-center font-mono text-xs text-neutral-400">
+        <div className="mt-6 border-t border-[#e5e5e5] pt-4 text-center font-mono text-xs text-neutral-500">
           Already a member?{" "}
-          <Link href="/login" className="font-bold text-[#d6ff00] hover:underline">
+          <Link href="/login" className="font-bold text-black hover:underline">
             SIGN IN
           </Link>
         </div>

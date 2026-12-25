@@ -102,7 +102,7 @@ export default function AccountPage() {
   if (loading || !user) {
     return (
       <div className="mx-auto flex min-h-[60vh] max-w-[1440px] items-center justify-center px-4">
-        <div className="font-mono text-xs tracking-widest text-[#d6ff00]">
+        <div className="font-mono text-xs tracking-widest text-black">
           LOADING MEMBER PROFILE...
         </div>
       </div>
@@ -113,14 +113,14 @@ export default function AccountPage() {
     <div className="mx-auto max-w-[1440px] px-4 py-10 lg:px-8 lg:py-12">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[260px_1fr]">
         {/* Sidebar */}
-        <aside className="border border-[#2e2e2e] bg-[#191919] p-5">
-          <p className="font-mono text-[10px] font-bold tracking-widest text-[#d6ff00]">
+        <aside className="border border-[#e5e5e5] bg-[#f5f5f5] p-5">
+          <p className="font-mono text-[10px] font-bold tracking-widest text-black">
             {(profile?.tier ?? "MEMBER").replace("_", " ")}
           </p>
           <h1 className="mt-1 font-display text-3xl font-bold">
             {profile?.name || "CLUB MEMBER"}
           </h1>
-          <p className="font-mono text-xs text-neutral-400">
+          <p className="font-mono text-xs text-neutral-500">
             {profile?.email || user.email}
           </p>
           {profile?.phone && (
@@ -138,8 +138,8 @@ export default function AccountPage() {
                 className={cn(
                   "shrink-0 border-l-2 px-3 py-2.5 text-left font-mono text-xs font-semibold transition",
                   tab === t
-                    ? "border-[#d6ff00] bg-[#202020] text-white"
-                    : "border-transparent text-neutral-400 hover:text-white"
+                    ? "border-black bg-[#efefef] text-black"
+                    : "border-transparent text-neutral-500 hover:text-black"
                 )}
               >
                 {t}
@@ -150,7 +150,7 @@ export default function AccountPage() {
           <div className="mt-5 space-y-2">
             <Link
               href="/wishlist"
-              className="block border border-[#2e2e2e] bg-[#101010] px-3 py-2.5 text-center font-mono text-xs font-bold text-[#d6ff00] hover:border-[#d6ff00]"
+              className="block border border-[#e5e5e5] bg-white px-3 py-2.5 text-center font-mono text-xs font-bold text-black hover:border-black"
             >
               OPEN WISHLIST
             </Link>
@@ -161,7 +161,7 @@ export default function AccountPage() {
                 showToast("Signed out cleanly");
                 router.push("/");
               }}
-              className="block w-full border border-[#2e2e2e] bg-[#101010] px-3 py-2 text-center font-mono text-[11px] text-neutral-400 hover:border-[#ef4444] hover:text-[#ef4444]"
+              className="block w-full border border-[#e5e5e5] bg-white px-3 py-2 text-center font-mono text-[11px] text-neutral-500 hover:border-black hover:text-black"
             >
               SIGN OUT
             </button>
@@ -176,12 +176,12 @@ export default function AccountPage() {
               { label: "CLUB POINTS", value: String(profile?.clubPoints ?? 0) },
               { label: "EXCHANGE REQUESTS", value: String(myReturns.length) },
             ].map((k) => (
-              <div key={k.label} className="border border-[#2e2e2e] bg-[#191919] p-5">
-                <p className="font-mono text-[11px] text-neutral-400">{k.label}</p>
+              <div key={k.label} className="border border-[#e5e5e5] bg-[#f5f5f5] p-5">
+                <p className="font-mono text-[11px] text-neutral-500">{k.label}</p>
                 <div
                   className={cn(
                     "mt-2 font-display text-4xl font-bold",
-                    k.accent ? "text-[#d6ff00]" : "text-white"
+                    k.accent ? "text-black" : "text-black"
                   )}
                 >
                   {k.value}
@@ -192,17 +192,17 @@ export default function AccountPage() {
 
           {(tab === "OVERVIEW & PROFILE" || tab === "ORDERS & TRACKING") && (
             <>
-              <div className="border border-[#2e2e2e] bg-[#191919] p-6">
+              <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="font-mono text-xs font-bold text-[#d6ff00]">
+                    <p className="font-mono text-xs font-bold text-black">
                       ORDER #{activeOrder.orderNumber}
                     </p>
                     <h2 className="mt-1 font-display text-3xl font-bold">
                       IN TRANSIT — {activeOrder.courier?.toUpperCase()}
                     </h2>
                   </div>
-                  <span className="border border-[#d6ff00]/60 bg-[#101010] px-3 py-1.5 font-mono text-[11px] text-[#d6ff00]">
+                  <span className="border border-black/60 bg-white px-3 py-1.5 font-mono text-[11px] text-black">
                     AWB: {activeOrder.awb}
                   </span>
                 </div>
@@ -212,13 +212,13 @@ export default function AccountPage() {
                       <div
                         className={cn(
                           "h-1.5 w-full",
-                          idx <= 2 ? "bg-[#d6ff00]" : "bg-[#2e2e2e]"
+                          idx <= 2 ? "bg-black" : "bg-[#e5e5e5]"
                         )}
                       />
                       <div
                         className={cn(
                           "mt-2 font-mono text-[10px] font-bold sm:text-xs",
-                          idx <= 2 ? "text-[#d6ff00]" : "text-neutral-500"
+                          idx <= 2 ? "text-black" : "text-neutral-500"
                         )}
                       >
                         {stepLabel}
@@ -228,19 +228,19 @@ export default function AccountPage() {
                 </div>
               </div>
 
-              <div className="border border-[#2e2e2e] bg-[#191919] p-6">
+              <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-6">
                 <h2 className="font-display text-2xl font-bold">RECENT ORDERS</h2>
-                <div className="mt-4 divide-y divide-[#2e2e2e]">
+                <div className="mt-4 divide-y divide-[#e5e5e5]">
                   {DEMO_ORDERS.slice(0, 3).map((ord) => (
                     <div
                       key={ord.orderNumber}
                       className="flex flex-wrap items-center justify-between gap-3 py-4"
                     >
                       <div>
-                        <div className="font-mono text-xs font-bold text-white">
+                        <div className="font-mono text-xs font-bold text-black">
                           #{ord.orderNumber} // {ord.itemsSummary}
                         </div>
-                        <div className="mt-1 font-mono text-[11px] text-neutral-400">
+                        <div className="mt-1 font-mono text-[11px] text-neutral-500">
                           {ord.placedDate} • {ord.paymentMethod} • {ord.cityState}
                         </div>
                       </div>
@@ -248,7 +248,7 @@ export default function AccountPage() {
                         <span className="font-mono text-sm font-bold">
                           {formatInr(ord.totalInr)}
                         </span>
-                        <span className="border border-[#22c55e]/50 bg-[#101010] px-2.5 py-1 font-mono text-[10px] font-bold text-[#22c55e]">
+                        <span className="border border-black/50 bg-white px-2.5 py-1 font-mono text-[10px] font-bold text-black">
                           {ord.status}
                         </span>
                       </div>
@@ -260,13 +260,13 @@ export default function AccountPage() {
           )}
 
           {tab === "SAVED ADDRESSES" && (
-            <div className="border border-[#2e2e2e] bg-[#191919] p-6">
+            <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="font-display text-2xl font-bold">SAVED INDIA ADDRESSES</h2>
                 <button
                   type="button"
                   onClick={() => setAddrModalOpen(true)}
-                  className="flex items-center gap-1.5 bg-[#d6ff00] px-4 py-2 font-mono text-xs font-bold text-[#101010]"
+                  className="flex items-center gap-1.5 bg-black px-4 py-2 font-mono text-xs font-bold text-white"
                 >
                   <Plus className="h-3.5 w-3.5" /> ADD ADDRESS
                 </button>
@@ -276,19 +276,19 @@ export default function AccountPage() {
                   <div
                     key={a.id}
                     className={cn(
-                      "border bg-[#101010] p-4 font-mono text-xs",
-                      a.isDefault ? "border-[#d6ff00]/50" : "border-[#2e2e2e]"
+                      "border bg-white p-4 font-mono text-xs",
+                      a.isDefault ? "border-black/50" : "border-[#e5e5e5]"
                     )}
                   >
                     {a.isDefault && (
-                      <span className="bg-[#d6ff00] px-2 py-0.5 text-[10px] font-bold text-[#101010]">
+                      <span className="bg-black px-2 py-0.5 text-[10px] font-bold text-white">
                         DEFAULT
                       </span>
                     )}
-                    <p className="mt-2 font-sans text-sm font-semibold text-white">
+                    <p className="mt-2 font-sans text-sm font-semibold text-black">
                       {a.name}
                     </p>
-                    <p className="mt-1 text-neutral-400">
+                    <p className="mt-1 text-neutral-500">
                       {a.line1}
                       <br />
                       {a.city}, {a.state} — {a.pin}
@@ -302,11 +302,11 @@ export default function AccountPage() {
           )}
 
           {tab === "SIZE EXCHANGES" && (
-            <div className="border border-[#2e2e2e] bg-[#191919] p-6">
+            <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-6">
               <h2 className="font-display text-2xl font-bold">
                 7-DAY FREE SIZE EXCHANGE
               </h2>
-              <p className="mt-2 max-w-xl text-sm text-neutral-400">
+              <p className="mt-2 max-w-xl text-sm text-neutral-500">
                 Need a looser tee, smaller waist, or longer jacket? Select your delivered
                 order to lock your replacement size and book a free reverse pickup across
                 India.
@@ -314,7 +314,7 @@ export default function AccountPage() {
               <button
                 type="button"
                 onClick={() => setExchangeModalOpen(true)}
-                className="mt-5 bg-[#d6ff00] px-6 py-3 font-mono text-xs font-bold text-[#101010]"
+                className="mt-5 bg-black px-6 py-3 font-mono text-xs font-bold text-white"
               >
                 REQUEST SIZE EXCHANGE
               </button>
@@ -322,14 +322,14 @@ export default function AccountPage() {
           )}
 
           {tab === "CLUB POINTS" && (
-            <div className="border border-[#2e2e2e] bg-[#191919] p-6">
+            <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-6">
               <h2 className="font-display text-2xl font-bold">
                 CLUB POINTS LEDGER // 2,450 PTS
               </h2>
-              <p className="mt-1 text-xs text-neutral-400">
+              <p className="mt-1 text-xs text-neutral-500">
                 Earn 10 pts per ₹100 spent. Redeem 500 pts = ₹250 off at checkout.
               </p>
-              <div className="mt-5 divide-y divide-[#2e2e2e] font-mono text-xs">
+              <div className="mt-5 divide-y divide-[#e5e5e5] font-mono text-xs">
                 {[
                   { label: "Order #TMC-9048 (Drop 04)", date: "19 Dec 2026", pts: "+467" },
                   { label: "Order #TMC-9046 (Monolith Overshirt)", date: "14 Dec 2026", pts: "+430" },
@@ -338,13 +338,13 @@ export default function AccountPage() {
                 ].map((row) => (
                   <div key={row.label} className="flex items-center justify-between py-3.5">
                     <div>
-                      <div className="text-white">{row.label}</div>
+                      <div className="text-black">{row.label}</div>
                       <div className="text-[10px] text-neutral-500">{row.date}</div>
                     </div>
                     <span
                       className={cn(
                         "font-bold",
-                        row.pts.startsWith("+") ? "text-[#d6ff00]" : "text-[#ef4444]"
+                        row.pts.startsWith("+") ? "text-black" : "text-black"
                       )}
                     >
                       {row.pts}
@@ -359,14 +359,14 @@ export default function AccountPage() {
 
       {/* Add Address Modal */}
       {addrModalOpen && (
-        <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg border border-[#2e2e2e] bg-[#191919] p-6">
-            <div className="flex items-center justify-between border-b border-[#2e2e2e] pb-4">
+        <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg border border-[#e5e5e5] bg-[#f5f5f5] p-6">
+            <div className="flex items-center justify-between border-b border-[#e5e5e5] pb-4">
               <h2 className="font-display text-2xl font-bold">ADD INDIA ADDRESS</h2>
               <button
                 type="button"
                 onClick={() => setAddrModalOpen(false)}
-                className="border border-[#2e2e2e] p-1.5"
+                className="border border-[#e5e5e5] p-1.5"
                 aria-label="Close"
               >
                 <X className="h-4 w-4" />
@@ -378,26 +378,26 @@ export default function AccountPage() {
                 placeholder="Full Name"
                 value={newAddr.name}
                 onChange={(e) => setNewAddr({ ...newAddr, name: e.target.value })}
-                className="col-span-2 border border-[#404040] bg-[#101010] px-3 py-2 text-sm"
+                className="col-span-2 border border-[#bdbdbd] bg-white px-3 py-2 text-sm"
               />
               <input
                 required
                 placeholder="Flat / Street Address"
                 value={newAddr.line1}
                 onChange={(e) => setNewAddr({ ...newAddr, line1: e.target.value })}
-                className="col-span-2 border border-[#404040] bg-[#101010] px-3 py-2 text-sm"
+                className="col-span-2 border border-[#bdbdbd] bg-white px-3 py-2 text-sm"
               />
               <input
                 required
                 placeholder="City"
                 value={newAddr.city}
                 onChange={(e) => setNewAddr({ ...newAddr, city: e.target.value })}
-                className="border border-[#404040] bg-[#101010] px-3 py-2 text-sm"
+                className="border border-[#bdbdbd] bg-white px-3 py-2 text-sm"
               />
               <select
                 value={newAddr.state}
                 onChange={(e) => setNewAddr({ ...newAddr, state: e.target.value })}
-                className="border border-[#404040] bg-[#101010] px-3 py-2 text-sm"
+                className="border border-[#bdbdbd] bg-white px-3 py-2 text-sm"
               >
                 {INDIAN_STATES.map((st) => (
                   <option key={st}>{st}</option>
@@ -409,18 +409,18 @@ export default function AccountPage() {
                 placeholder="PIN Code"
                 value={newAddr.pin}
                 onChange={(e) => setNewAddr({ ...newAddr, pin: e.target.value.replace(/\D/g, "") })}
-                className="border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-sm"
+                className="border border-[#bdbdbd] bg-white px-3 py-2 font-mono text-sm"
               />
               <input
                 required
                 placeholder="+91 Mobile"
                 value={newAddr.phone}
                 onChange={(e) => setNewAddr({ ...newAddr, phone: e.target.value })}
-                className="border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-sm"
+                className="border border-[#bdbdbd] bg-white px-3 py-2 font-mono text-sm"
               />
               <button
                 type="submit"
-                className="col-span-2 mt-2 bg-[#d6ff00] py-3 font-mono text-xs font-bold text-[#101010]"
+                className="col-span-2 mt-2 bg-black py-3 font-mono text-xs font-bold text-white"
               >
                 SAVE ADDRESS
               </button>
@@ -431,14 +431,14 @@ export default function AccountPage() {
 
       {/* Size Exchange Modal */}
       {exchangeModalOpen && (
-        <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg border border-[#2e2e2e] bg-[#191919] p-6">
-            <div className="flex items-center justify-between border-b border-[#2e2e2e] pb-4">
+        <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg border border-[#e5e5e5] bg-[#f5f5f5] p-6">
+            <div className="flex items-center justify-between border-b border-[#e5e5e5] pb-4">
               <h2 className="font-display text-2xl font-bold">BOOK SIZE EXCHANGE</h2>
               <button
                 type="button"
                 onClick={() => setExchangeModalOpen(false)}
-                className="border border-[#2e2e2e] p-1.5"
+                className="border border-[#e5e5e5] p-1.5"
                 aria-label="Close"
               >
                 <X className="h-4 w-4" />
@@ -476,11 +476,11 @@ export default function AccountPage() {
               className="mt-4 space-y-4"
             >
               <div>
-                <label className="font-mono text-[10px] text-neutral-400">ORDER</label>
+                <label className="font-mono text-[10px] text-neutral-500">ORDER</label>
                 <select
                   value={exchangeOrder}
                   onChange={(e) => setExchangeOrder(e.target.value)}
-                  className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-xs"
+                  className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3 py-2 font-mono text-xs"
                 >
                   <option value="TMC-9046">#TMC-9046 — Monolith Heavy Wool Overshirt (L)</option>
                   <option value="TMC-9048">#TMC-9048 — Obsidian 420GSM Box Tee (L)</option>
@@ -488,13 +488,13 @@ export default function AccountPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-mono text-[10px] text-neutral-400">
+                  <label className="font-mono text-[10px] text-neutral-500">
                     REPLACEMENT SIZE
                   </label>
                   <select
                     value={exchangeSize}
                     onChange={(e) => setExchangeSize(e.target.value)}
-                    className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 font-mono text-xs"
+                    className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3 py-2 font-mono text-xs"
                   >
                     <option value="M">M</option>
                     <option value="XL">XL</option>
@@ -502,11 +502,11 @@ export default function AccountPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="font-mono text-[10px] text-neutral-400">REASON</label>
+                  <label className="font-mono text-[10px] text-neutral-500">REASON</label>
                   <select
                     value={exchangeReason}
                     onChange={(e) => setExchangeReason(e.target.value)}
-                    className="mt-1.5 w-full border border-[#404040] bg-[#101010] px-3 py-2 text-xs"
+                    className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3 py-2 text-xs"
                   >
                     <option>Too large / boxy</option>
                     <option>Too tight</option>
@@ -515,10 +515,10 @@ export default function AccountPage() {
                 </div>
               </div>
               <div>
-                <label className="font-mono text-[10px] text-neutral-400">
+                <label className="font-mono text-[10px] text-neutral-500">
                   GARMENT / TAG PHOTO (OPTIONAL, MAX 5 MB)
                 </label>
-                <label className="mt-1.5 flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#404040] bg-[#101010] px-3 py-3 font-mono text-[11px] text-neutral-300 hover:border-[#d6ff00] hover:text-[#d6ff00]">
+                <label className="mt-1.5 flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#bdbdbd] bg-white px-3 py-3 font-mono text-[11px] text-neutral-700 hover:border-black hover:text-black">
                   <Upload className="h-3.5 w-3.5" />
                   <span>
                     {proofUploading
@@ -554,7 +554,7 @@ export default function AccountPage() {
               <button
                 type="submit"
                 disabled={exchangeSubmitting || proofUploading}
-                className="w-full bg-[#d6ff00] py-3 font-mono text-xs font-bold text-[#101010] disabled:opacity-60"
+                className="w-full bg-black py-3 font-mono text-xs font-bold text-white disabled:opacity-60"
               >
                 {exchangeSubmitting ? "SUBMITTING..." : "CONFIRM FREE REVERSE PICKUP"}
               </button>

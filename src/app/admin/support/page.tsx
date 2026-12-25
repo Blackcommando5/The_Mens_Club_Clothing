@@ -82,8 +82,8 @@ export default function AdminSupportInboxPage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#2e2e2e] pb-5">
-        <p className="font-mono text-[10px] text-[#d6ff00]">
+      <div className="border-b border-[#e5e5e5] pb-5">
+        <p className="font-mono text-[10px] text-black">
           CONCIERGE QUEUE // 24H IST SLA
         </p>
         <h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">
@@ -101,40 +101,40 @@ export default function AdminSupportInboxPage() {
               className={cn(
                 "w-full border p-4 text-left transition",
                 active.id === t.id
-                  ? "border-[#d6ff00] bg-[#202020]"
-                  : "border-[#2e2e2e] bg-[#191919] hover:border-[#404040]"
+                  ? "border-black bg-[#efefef]"
+                  : "border-[#e5e5e5] bg-[#f5f5f5] hover:border-[#bdbdbd]"
               )}
             >
               <div className="flex items-center justify-between font-mono text-[10px]">
-                <span className="font-bold text-[#d6ff00]">
+                <span className="font-bold text-black">
                   {t.id} // #{t.orderNo}
                 </span>
-                <span className={t.priority === "HIGH" ? "text-[#ef4444]" : "text-neutral-400"}>
+                <span className={t.priority === "HIGH" ? "text-black" : "text-neutral-500"}>
                   {t.sla}
                 </span>
               </div>
-              <div className="mt-1.5 text-sm font-semibold text-white">
+              <div className="mt-1.5 text-sm font-semibold text-black">
                 {t.customer} — {t.topic}
               </div>
-              <p className="mt-1 line-clamp-1 text-xs text-neutral-400">
+              <p className="mt-1 line-clamp-1 text-xs text-neutral-500">
                 {t.messages[t.messages.length - 1].text}
               </p>
             </button>
           ))}
         </div>
 
-        <div className="flex flex-col justify-between border border-[#2e2e2e] bg-[#191919] p-5 lg:col-span-7">
+        <div className="flex flex-col justify-between border border-[#e5e5e5] bg-[#f5f5f5] p-5 lg:col-span-7">
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2e2e2e] pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e5e5] pb-4">
               <div>
                 <h2 className="font-display text-2xl font-bold">
                   {active.customer} ({active.id})
                 </h2>
-                <p className="font-mono text-[11px] text-neutral-400">
+                <p className="font-mono text-[11px] text-neutral-500">
                   Order #{active.orderNo} • {active.topic}
                 </p>
               </div>
-              <span className="border border-[#d6ff00]/60 px-2.5 py-1 font-mono text-[10px] font-bold text-[#d6ff00]">
+              <span className="border border-black/60 px-2.5 py-1 font-mono text-[10px] font-bold text-black">
                 {active.status}
               </span>
             </div>
@@ -146,11 +146,11 @@ export default function AdminSupportInboxPage() {
                   className={cn(
                     "max-w-[85%] border p-3.5 text-sm",
                     m.sender === "STAFF"
-                      ? "ml-auto border-[#d6ff00]/50 bg-[#101010] text-white"
-                      : "border-[#2e2e2e] bg-[#202020] text-neutral-200"
+                      ? "ml-auto border-black/50 bg-white text-black"
+                      : "border-[#e5e5e5] bg-[#efefef] text-neutral-800"
                   )}
                 >
-                  <div className="mb-1 font-mono text-[9px] font-bold text-[#d6ff00]">
+                  <div className="mb-1 font-mono text-[9px] font-bold text-black">
                     {m.sender}
                   </div>
                   {m.text}
@@ -159,16 +159,16 @@ export default function AdminSupportInboxPage() {
             </div>
           </div>
 
-          <form onSubmit={sendReply} className="mt-6 flex gap-2 border-t border-[#2e2e2e] pt-4">
+          <form onSubmit={sendReply} className="mt-6 flex gap-2 border-t border-[#e5e5e5] pt-4">
             <input
               value={reply}
               onChange={(e) => setReply(e.target.value)}
               placeholder="Write concierge reply..."
-              className="flex-1 border border-[#404040] bg-[#101010] px-3.5 py-2.5 text-sm focus:border-[#d6ff00] focus:outline-none"
+              className="flex-1 border border-[#bdbdbd] bg-white px-3.5 py-2.5 text-sm focus:border-black focus:outline-none"
             />
             <button
               type="submit"
-              className="flex items-center gap-1.5 bg-[#d6ff00] px-5 py-2.5 font-mono text-xs font-bold text-[#101010]"
+              className="flex items-center gap-1.5 bg-black px-5 py-2.5 font-mono text-xs font-bold text-white"
             >
               <Send className="h-3.5 w-3.5" /> SEND
             </button>

@@ -7,7 +7,7 @@ export default function StoreLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col bg-[#101010] text-white">
+    <div className="flex min-h-screen flex-col bg-white text-black">
       <StoreHeader />
       <main className="flex-1">{children}</main>
       <StoreFooter />

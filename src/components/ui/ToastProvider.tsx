@@ -48,10 +48,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             className={cn(
               "pointer-events-auto flex items-center justify-between gap-3 border px-4 py-3 font-mono text-xs font-bold shadow-xl",
               t.tone === "accent"
-                ? "border-[#d6ff00] bg-[#141414] text-[#d6ff00]"
+                ? "border-black bg-black text-white"
                 : t.tone === "error"
-                  ? "border-[#ef4444] bg-[#141414] text-[#ef4444]"
-                  : "border-[#404040] bg-[#191919] text-white"
+                  ? "border-black bg-white text-black"
+                  : "border-[#bdbdbd] bg-[#f5f5f5] text-black"
             )}
           >
             <div className="flex items-center gap-2">

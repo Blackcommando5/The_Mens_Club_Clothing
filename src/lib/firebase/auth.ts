@@ -1,11 +1,14 @@
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
+  RecaptchaVerifier,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPhoneNumber,
   signInWithPopup,
   signOut,
   updateProfile,
+  type ConfirmationResult,
   type User,
 } from "firebase/auth";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
@@ -61,7 +64,15 @@ export function mapAuthError(err: unknown): string {
     case "auth/too-many-requests":
       return "Too many attempts. Please wait a moment and retry.";
     case "auth/operation-not-allowed":
-      return "Email/Password sign-in is not enabled yet in Firebase Console → Authentication.";
+      return "This sign-in method is not enabled yet in Firebase Console → Authentication.";
+    case "auth/invalid-phone-number":
+      return "Enter a valid 10-digit Indian mobile number (+91).";
+    case "auth/invalid-verification-code":
+      return "Incorrect 6-digit OTP code. Please try again.";
+    case "auth/code-expired":
+      return "OTP expired. Please request a new code.";
+    case "auth/captcha-check-failed":
+      return "Verification check failed. Please refresh and retry.";
     case "auth/network-request-failed":
       return "Network error. Check your internet connection.";
     default:
@@ -194,6 +205,74 @@ export async function signInWithGoogle(): Promise<{ user: User; profile: UserPro
     uid: cred.user.uid,
     email: cred.user.email ?? "",
     name: cred.user.displayName || cred.user.email?.split("@")[0] || "Club Member",
+    phone: cred.user.phoneNumber ?? "",
+    role: "CUSTOMER",
+    tier: "MEMBER",
+    clubPoints: 250,
+  };
+
+  if (db) {
+    const ref = doc(db, COLLECTIONS.users, cred.user.uid);
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      profile = await fetchUserProfile(cred.user);
+    } else {
+      await setDoc(ref, {
+        ...profile,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+  }
+
+  return { user: cred.user, profile };
+}
+
+export async function sendPhoneOtp(
+  rawIndianPhone: string,
+  containerId = "recaptcha-container"
+): Promise<ConfirmationResult> {
+  const auth = getFirebaseAuth();
+  if (!auth) throw new Error("Firebase is not configured.");
+
+  const digits = rawIndianPhone.replace(/\D/g, "").slice(-10);
+  if (!/^[6-9]\d{9}$/.test(digits)) {
+    throw new Error("Enter a valid 10-digit Indian mobile number.");
+  }
+
+  const w = window as unknown as { __tmcRecaptcha?: RecaptchaVerifier };
+  if (w.__tmcRecaptcha) {
+    try {
+      w.__tmcRecaptcha.clear();
+    } catch {
+      // ignore stale verifier
+    }
+    w.__tmcRecaptcha = undefined;
+  }
+
+  const verifier = new RecaptchaVerifier(auth, containerId, {
+    size: "invisible",
+  });
+  w.__tmcRecaptcha = verifier;
+
+  return signInWithPhoneNumber(auth, `+91${digits}`, verifier);
+}
+
+export async function confirmPhoneOtp(
+  confirmation: ConfirmationResult,
+  otpCode: string
+): Promise<{ user: User; profile: UserProfile }> {
+  const code = otpCode.replace(/\D/g, "");
+  if (code.length !== 6) {
+    throw new Error("Enter the 6-digit OTP code.");
+  }
+
+  const cred = await confirmation.confirm(code);
+  const db = getFirestoreDb();
+  let profile: UserProfile = {
+    uid: cred.user.uid,
+    email: cred.user.email ?? "",
+    name: cred.user.displayName || `Member ${cred.user.phoneNumber?.slice(-4) || ""}`.trim(),
     phone: cred.user.phoneNumber ?? "",
     role: "CUSTOMER",
     tier: "MEMBER",

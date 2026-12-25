@@ -27,26 +27,27 @@ export function RevenueVelocityChart() {
     <div className="h-[260px] w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={WEEKLY_REVENUE_DATA} margin={{ top: 10, right: 8, left: -16, bottom: 0 }}>
-          <CartesianGrid stroke="#2e2e2e" strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid stroke="#e5e5e5" strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="day"
             stroke="#737373"
-            tick={{ fontSize: 11, fontFamily: "monospace" }}
+            tick={{ fontSize: 11, fontFamily: "monospace", fill: "#525252" }}
             axisLine={false}
             tickLine={false}
           />
           <YAxis
             stroke="#737373"
-            tick={{ fontSize: 10, fontFamily: "monospace" }}
+            tick={{ fontSize: 10, fontFamily: "monospace", fill: "#525252" }}
             axisLine={false}
             tickLine={false}
             tickFormatter={(v) => `₹${Math.round(v / 1000)}k`}
           />
           <Tooltip
-            cursor={{ fill: "#282828" }}
+            cursor={{ fill: "#f5f5f5" }}
             contentStyle={{
-              backgroundColor: "#141414",
-              border: "1px solid #404040",
+              backgroundColor: "#ffffff",
+              border: "1px solid #000000",
+              color: "#000000",
               fontFamily: "monospace",
               fontSize: 12,
             }}
@@ -56,7 +57,7 @@ export function RevenueVelocityChart() {
             {WEEKLY_REVENUE_DATA.map((entry, idx) => (
               <Cell
                 key={entry.day}
-                fill={idx === WEEKLY_REVENUE_DATA.length - 1 ? "#d6ff00" : "#343434"}
+                fill={idx === WEEKLY_REVENUE_DATA.length - 1 ? "#000000" : "#d4d4d4"}
               />
             ))}
           </Bar>
@@ -71,25 +72,26 @@ export function PeriodComparisonChart() {
     <div className="h-[260px] w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={LINE_DATA} margin={{ top: 10, right: 12, left: -10, bottom: 0 }}>
-          <CartesianGrid stroke="#2e2e2e" strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid stroke="#e5e5e5" strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="label"
             stroke="#737373"
-            tick={{ fontSize: 11, fontFamily: "monospace" }}
+            tick={{ fontSize: 11, fontFamily: "monospace", fill: "#525252" }}
             axisLine={false}
             tickLine={false}
           />
           <YAxis
             stroke="#737373"
-            tick={{ fontSize: 10, fontFamily: "monospace" }}
+            tick={{ fontSize: 10, fontFamily: "monospace", fill: "#525252" }}
             axisLine={false}
             tickLine={false}
             tickFormatter={(v) => `₹${(v / 100000).toFixed(1)}L`}
           />
           <Tooltip
             contentStyle={{
-              backgroundColor: "#141414",
-              border: "1px solid #404040",
+              backgroundColor: "#ffffff",
+              border: "1px solid #000000",
+              color: "#000000",
               fontFamily: "monospace",
               fontSize: 12,
             }}
@@ -101,16 +103,16 @@ export function PeriodComparisonChart() {
           <Line
             type="monotone"
             dataKey="previous"
-            stroke="#666666"
+            stroke="#a3a3a3"
             strokeWidth={2}
             dot={false}
           />
           <Line
             type="monotone"
             dataKey="current"
-            stroke="#d6ff00"
+            stroke="#000000"
             strokeWidth={3}
-            dot={{ fill: "#d6ff00", r: 4 }}
+            dot={{ fill: "#000000", r: 4 }}
           />
         </LineChart>
       </ResponsiveContainer>

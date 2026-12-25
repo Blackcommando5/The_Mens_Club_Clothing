@@ -13,10 +13,13 @@ import {
 } from "@/lib/catalog-data";
 import { calcDiscountPercent, cn, formatInr } from "@/lib/utils";
 import { deleteProductFs, listProductsFs } from "@/lib/firebase/firestore-service";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 
 export default function AdminProductsPage() {
   const { showToast } = useToast();
+  const { user } = useAuth();
+  const [notifyingSku, setNotifyingSku] = useState<string | null>(null);
   const [tab, setTab] = useState<"CATALOG" | "ALERTS">("CATALOG");
   const [query, setQuery] = useState("");
   const [catFilter, setCatFilter] = useState("all");
@@ -75,13 +78,13 @@ export default function AdminProductsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2e2e2e] pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e5e5e5] pb-5">
         <h1 className="font-display text-3xl font-bold sm:text-4xl">
           PRODUCTS &amp; INVENTORY
         </h1>
         <Link
           href="/admin/products/new"
-          className="inline-flex items-center gap-1.5 bg-[#d6ff00] px-5 py-2.5 font-mono text-xs font-bold text-[#101010] hover:bg-[#c5eb00]"
+          className="inline-flex items-center gap-1.5 bg-black px-5 py-2.5 font-mono text-xs font-bold text-white hover:bg-neutral-800"
         >
           <Plus className="h-4 w-4" /> CREATE PRODUCT
         </Link>
@@ -95,8 +98,8 @@ export default function AdminProductsPage() {
           className={cn(
             "border px-4 py-2 font-mono text-xs font-bold",
             tab === "CATALOG"
-              ? "border-[#d6ff00] bg-[#d6ff00] text-[#101010]"
-              : "border-[#2e2e2e] bg-[#191919] text-neutral-300"
+              ? "border-black bg-black text-white"
+              : "border-[#e5e5e5] bg-[#f5f5f5] text-neutral-700"
           )}
         >
           PRODUCTS CATALOG ({items.length})
@@ -107,8 +110,8 @@ export default function AdminProductsPage() {
           className={cn(
             "border px-4 py-2 font-mono text-xs font-bold",
             tab === "ALERTS"
-              ? "border-[#d6ff00] bg-[#d6ff00] text-[#101010]"
-              : "border-[#2e2e2e] bg-[#191919] text-neutral-300"
+              ? "border-black bg-black text-white"
+              : "border-[#e5e5e5] bg-[#f5f5f5] text-neutral-700"
           )}
         >
           INVENTORY &amp; STOCK ALERTS ({lowStock.length})
@@ -123,12 +126,12 @@ export default function AdminProductsPage() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search SKU, garment name..."
-                className="w-full max-w-xs border border-[#2e2e2e] bg-[#191919] px-3.5 py-2 font-mono text-xs focus:border-[#d6ff00] focus:outline-none"
+                className="w-full max-w-xs border border-[#e5e5e5] bg-[#f5f5f5] px-3.5 py-2 font-mono text-xs focus:border-black focus:outline-none"
               />
               <select
                 value={catFilter}
                 onChange={(e) => setCatFilter(e.target.value)}
-                className="border border-[#2e2e2e] bg-[#191919] px-3 py-2 font-mono text-xs focus:border-[#d6ff00] focus:outline-none"
+                className="border border-[#e5e5e5] bg-[#f5f5f5] px-3 py-2 font-mono text-xs focus:border-black focus:outline-none"
               >
                 <option value="all">All Clothing Categories</option>
                 {CATEGORIES.map((c) => (
@@ -155,16 +158,16 @@ export default function AdminProductsPage() {
                 );
                 showToast(`Exported ${filtered.length} garments to CSV ✓`);
               }}
-              className="flex items-center gap-1.5 border border-[#2e2e2e] bg-[#191919] px-4 py-2 font-mono text-xs text-neutral-300 hover:border-[#d6ff00] hover:text-[#d6ff00]"
+              className="flex items-center gap-1.5 border border-[#e5e5e5] bg-[#f5f5f5] px-4 py-2 font-mono text-xs text-neutral-700 hover:border-black hover:text-black"
             >
               <Download className="h-3.5 w-3.5" /> EXPORT CSV ({filtered.length})
             </button>
           </div>
 
-          <div className="overflow-x-auto border border-[#2e2e2e] bg-[#191919]">
+          <div className="overflow-x-auto border border-[#e5e5e5] bg-[#f5f5f5]">
             <table className="w-full min-w-[760px] text-left">
               <thead>
-                <tr className="border-b border-[#2e2e2e] bg-[#141414] font-mono text-[10px] text-neutral-400">
+                <tr className="border-b border-[#e5e5e5] bg-[#fafafa] font-mono text-[10px] text-neutral-500">
                   <th className="w-10 px-4 py-3" />
                   <th className="px-4 py-3">GARMENT &amp; SKU</th>
                   <th className="px-4 py-3">CATEGORY</th>
@@ -175,23 +178,23 @@ export default function AdminProductsPage() {
                   <th className="px-4 py-3 text-right">ACTION</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#2e2e2e]">
+              <tbody className="divide-y divide-[#e5e5e5]">
                 {filtered.map((p) => {
                   const totalStock = getTotalStock(p);
                   const disc = calcDiscountPercent(p.sellingPriceInr, p.compareAtInr);
                   return (
-                    <tr key={p.id} className="hover:bg-[#202020]/60">
+                    <tr key={p.id} className="hover:bg-[#efefef]/80">
                       <td className="px-4 py-3">
                         <input
                           type="checkbox"
                           checked={selected.includes(p.id)}
                           onChange={() => toggleRow(p.id)}
-                          className="h-4 w-4 accent-[#d6ff00]"
+                          className="h-4 w-4 accent-[#000000]"
                         />
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="relative h-12 w-10 shrink-0 overflow-hidden border border-[#2e2e2e]">
+                          <div className="relative h-12 w-10 shrink-0 overflow-hidden border border-[#e5e5e5]">
                             <Image
                               src={p.images[0]}
                               alt={p.name}
@@ -200,24 +203,24 @@ export default function AdminProductsPage() {
                             />
                           </div>
                           <div>
-                            <div className="text-sm font-semibold text-white">{p.name}</div>
-                            <div className="font-mono text-[11px] text-neutral-400">
+                            <div className="text-sm font-semibold text-black">{p.name}</div>
+                            <div className="font-mono text-[11px] text-neutral-500">
                               {p.masterSku}
                             </div>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-xs text-neutral-300">
+                      <td className="px-4 py-3 text-xs text-neutral-700">
                         {p.categoryName}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-neutral-300">
+                      <td className="px-4 py-3 font-mono text-xs text-neutral-700">
                         {p.variants.length} SKUs // {p.sizeSystem}
                       </td>
                       <td className="px-4 py-3 font-mono text-xs">
-                        <div className="font-bold text-white">
+                        <div className="font-bold text-black">
                           {formatInr(p.sellingPriceInr)}
                           {disc > 0 && (
-                            <span className="ml-1.5 text-[#d6ff00]">(-{disc}%)</span>
+                            <span className="ml-1.5 text-black">(-{disc}%)</span>
                           )}
                         </div>
                         <div className="text-[10px] text-neutral-500">
@@ -225,12 +228,12 @@ export default function AdminProductsPage() {
                         </div>
                       </td>
                       <td className="px-4 py-3 font-mono text-xs">
-                        <span className={totalStock <= 15 ? "font-bold text-amber-400" : "text-white"}>
+                        <span className={totalStock <= 15 ? "font-bold text-black" : "text-black"}>
                           {totalStock}
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="border border-[#22c55e]/50 bg-[#101010] px-2.5 py-1 font-mono text-[10px] font-bold text-[#22c55e]">
+                        <span className="border border-black/50 bg-white px-2.5 py-1 font-mono text-[10px] font-bold text-black">
                           {p.status}
                         </span>
                       </td>
@@ -238,7 +241,7 @@ export default function AdminProductsPage() {
                         <div className="flex items-center justify-end gap-3">
                           <Link
                             href={`/admin/products/${p.id}/edit`}
-                            className="text-neutral-300 hover:text-[#d6ff00]"
+                            className="text-neutral-700 hover:text-black"
                           >
                             Edit
                           </Link>
@@ -246,7 +249,7 @@ export default function AdminProductsPage() {
                             type="button"
                             onClick={() => handleDelete(p)}
                             aria-label={`Delete ${p.name}`}
-                            className="text-neutral-500 hover:text-[#ef4444]"
+                            className="text-neutral-500 hover:text-black"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -260,30 +263,80 @@ export default function AdminProductsPage() {
           </div>
         </>
       ) : (
-        <div className="overflow-x-auto border border-[#2e2e2e] bg-[#191919]">
+        <div className="overflow-x-auto border border-[#e5e5e5] bg-[#f5f5f5]">
           <table className="w-full min-w-[640px] text-left font-mono text-xs">
             <thead>
-              <tr className="border-b border-[#2e2e2e] bg-[#141414] text-[10px] text-neutral-400">
+              <tr className="border-b border-[#e5e5e5] bg-[#fafafa] text-[10px] text-neutral-500">
                 <th className="px-4 py-3">VARIANT SKU</th>
                 <th className="px-4 py-3">GARMENT</th>
                 <th className="px-4 py-3">COLOR / SIZE</th>
                 <th className="px-4 py-3">REMAINING</th>
                 <th className="px-4 py-3">THRESHOLD</th>
+                <th className="px-4 py-3 text-right">ACTION</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#2e2e2e]">
+            <tbody className="divide-y divide-[#e5e5e5]">
               {lowStock.map(({ product, variant }) => (
                 <tr key={variant.sku}>
-                  <td className="px-4 py-3 font-bold text-[#d6ff00]">{variant.sku}</td>
-                  <td className="px-4 py-3 font-sans text-white">{product.name}</td>
-                  <td className="px-4 py-3 text-neutral-300">
+                  <td className="px-4 py-3 font-bold text-black">{variant.sku}</td>
+                  <td className="px-4 py-3 font-sans text-black">{product.name}</td>
+                  <td className="px-4 py-3 text-neutral-700">
                     {variant.colorName} / {variant.size}
                   </td>
-                  <td className="px-4 py-3 font-bold text-amber-400">
+                  <td className="px-4 py-3 font-bold text-black">
                     {variant.stockQty} LEFT
                   </td>
                   <td className="px-4 py-3 text-neutral-500">
                     ≤ {variant.lowStockThreshold}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <button
+                      type="button"
+                      disabled={notifyingSku === variant.sku}
+                      onClick={async () => {
+                        setNotifyingSku(variant.sku);
+                        try {
+                          const token = user ? await user.getIdToken() : null;
+                          if (!token) {
+                            showToast("Sign in as staff to send restock emails", "error");
+                            return;
+                          }
+                          const res = await fetch("/api/admin/notify-restock", {
+                            method: "POST",
+                            headers: {
+                              "Content-Type": "application/json",
+                              Authorization: `Bearer ${token}`,
+                            },
+                            body: JSON.stringify({
+                              productSlug: product.slug,
+                              productName: product.name,
+                              variantSku: variant.sku,
+                              size: variant.size,
+                            }),
+                          });
+                          const data = (await res.json()) as {
+                            ok: boolean;
+                            subscribersChecked?: number;
+                            notifiedCount?: number;
+                            error?: string;
+                          };
+                          if (res.ok && data.ok) {
+                            showToast(
+                              `Checked ${data.subscribersChecked ?? 0} subscribers (${data.notifiedCount ?? 0} emailed) ✓`
+                            );
+                          } else {
+                            showToast(data.error || "Restock notify unavailable", "info");
+                          }
+                        } catch {
+                          showToast("Could not trigger restock notification", "error");
+                        } finally {
+                          setNotifyingSku(null);
+                        }
+                      }}
+                      className="border border-[#bdbdbd] bg-white px-3 py-1.5 font-mono text-[10px] font-bold hover:border-black hover:bg-black hover:text-white disabled:opacity-50"
+                    >
+                      {notifyingSku === variant.sku ? "SENDING..." : "NOTIFY WAITLIST"}
+                    </button>
                   </td>
                 </tr>
               ))}

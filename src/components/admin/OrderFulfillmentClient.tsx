@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { DemoOrder } from "@/lib/catalog-data";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/ToastProvider";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { updateOrderFulfillmentFs } from "@/lib/firebase/firestore-service";
 
 const STEPS = [
@@ -15,12 +16,19 @@ const STEPS = [
   "6. DELIVERED",
 ];
 
-export function OrderFulfillmentClient({ order }: { order: DemoOrder }) {
+export function OrderFulfillmentClient({
+  order,
+}: {
+  order: DemoOrder & { internalNotes?: string };
+}) {
   const { showToast } = useToast();
+  const { user } = useAuth();
   const [courier, setCourier] = useState(order.courier ?? "Delhivery Express");
   const [awb, setAwb] = useState(order.awb ?? `DLV-${order.orderNumber}-IN`);
   const [status, setStatus] = useState(order.status);
-  const [note, setNote] = useState("VIP member — verify size tag before sealing parcel.");
+  const [note, setNote] = useState(
+    order.internalNotes ?? "VIP member — verify size tag before sealing parcel."
+  );
   const [savingShip, setSavingShip] = useState(false);
   const [savingNote, setSavingNote] = useState(false);
 
@@ -36,6 +44,40 @@ export function OrderFulfillmentClient({ order }: { order: DemoOrder }) {
   async function handleCreateShipment() {
     setSavingShip(true);
     try {
+      const idToken = user ? await user.getIdToken() : null;
+      if (idToken) {
+        const res = await fetch("/api/admin/shipment", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            orderNumber: order.orderNumber,
+            courier,
+            awb: awb.trim(),
+          }),
+        });
+        const data = (await res.json()) as {
+          ok: boolean;
+          emailSent?: boolean;
+          error?: string;
+        };
+        if (res.ok && data.ok) {
+          setStatus("SHIPPED");
+          showToast(
+            data.emailSent
+              ? `Dispatched & email sent: ${courier} // ${awb} ✓`
+              : `Shipment saved with audit log: ${courier} // ${awb} ✓`
+          );
+          return;
+        }
+        if (res.status !== 503) {
+          showToast(data.error || "Shipment failed", "error");
+          return;
+        }
+      }
+
       await updateOrderFulfillmentFs(order.orderNumber, {
         courier,
         awb: awb.trim(),
@@ -65,7 +107,7 @@ export function OrderFulfillmentClient({ order }: { order: DemoOrder }) {
 
   return (
     <div className="space-y-6">
-      <div className="border border-[#2e2e2e] bg-[#191919] p-5 sm:p-6">
+      <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5 sm:p-6">
         <h2 className="font-display text-2xl font-bold">
           FULFILLMENT &amp; COURIER TRACKING (INDIA)
         </h2>
@@ -73,7 +115,7 @@ export function OrderFulfillmentClient({ order }: { order: DemoOrder }) {
           <select
             value={courier}
             onChange={(e) => setCourier(e.target.value)}
-            className="border border-[#404040] bg-[#101010] px-3 py-2.5 font-mono text-xs"
+            className="border border-[#bdbdbd] bg-white px-3 py-2.5 font-mono text-xs"
           >
             <option>Delhivery Express</option>
             <option>Blue Dart Air</option>
@@ -83,13 +125,13 @@ export function OrderFulfillmentClient({ order }: { order: DemoOrder }) {
           <input
             value={awb}
             onChange={(e) => setAwb(e.target.value)}
-            className="border border-[#404040] bg-[#101010] px-3 py-2.5 font-mono text-xs"
+            className="border border-[#bdbdbd] bg-white px-3 py-2.5 font-mono text-xs"
           />
           <button
             type="button"
             disabled={savingShip}
             onClick={() => void handleCreateShipment()}
-            className="border border-[#d6ff00] bg-[#d6ff00] px-4 py-2.5 font-mono text-xs font-bold text-[#101010] hover:bg-[#c5eb00] disabled:opacity-60"
+            className="border border-black bg-black px-4 py-2.5 font-mono text-xs font-bold text-white hover:bg-neutral-800 disabled:opacity-60"
           >
             {savingShip ? "DISPATCHING..." : "CREATE SHIPMENT"}
           </button>
@@ -102,10 +144,10 @@ export function OrderFulfillmentClient({ order }: { order: DemoOrder }) {
               className={cn(
                 "border px-3 py-2 font-mono text-[10px] font-bold",
                 i < currentIdx
-                  ? "border-[#22c55e]/50 bg-[#101010] text-[#22c55e]"
+                  ? "border-black/50 bg-white text-black"
                   : i === currentIdx
-                    ? "border-[#d6ff00] bg-[#d6ff00] text-[#101010]"
-                    : "border-[#2e2e2e] bg-[#101010] text-neutral-500"
+                    ? "border-black bg-black text-white"
+                    : "border-[#e5e5e5] bg-white text-neutral-500"
               )}
             >
               {label}
@@ -114,19 +156,19 @@ export function OrderFulfillmentClient({ order }: { order: DemoOrder }) {
         </div>
       </div>
 
-      <div className="border border-[#2e2e2e] bg-[#191919] p-5">
+      <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5">
         <h2 className="font-display text-2xl font-bold">INTERNAL NOTES</h2>
         <textarea
           rows={3}
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          className="mt-3 w-full border border-[#404040] bg-[#101010] p-3 text-xs focus:border-[#d6ff00] focus:outline-none"
+          className="mt-3 w-full border border-[#bdbdbd] bg-white p-3 text-xs focus:border-black focus:outline-none"
         />
         <button
           type="button"
           disabled={savingNote}
           onClick={() => void handleSaveNote()}
-          className="mt-3 border border-[#404040] bg-[#202020] px-5 py-2 font-mono text-[11px] font-bold hover:border-[#d6ff00] hover:text-[#d6ff00] disabled:opacity-60"
+          className="mt-3 border border-[#bdbdbd] bg-[#efefef] px-5 py-2 font-mono text-[11px] font-bold hover:border-black hover:text-black disabled:opacity-60"
         >
           {savingNote ? "SAVING..." : "SAVE NOTE"}
         </button>

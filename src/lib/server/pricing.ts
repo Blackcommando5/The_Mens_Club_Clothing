@@ -1,4 +1,5 @@
-import { COUPONS, PRODUCTS } from "@/lib/catalog-data";
+import { COUPONS, PRODUCTS, type CatalogProduct, type CouponRule } from "@/lib/catalog-data";
+import { getActiveCouponServer, listPublishedProductsServer } from "@/lib/server/catalog-server";
 import { FLAT_SHIPPING_FEE_INR, FREE_SHIPPING_THRESHOLD_INR } from "@/lib/utils";
 
 export interface CheckoutLineInput {
@@ -9,6 +10,8 @@ export interface CheckoutLineInput {
 
 export interface ServerOrderSummary {
   items: Array<{
+    productId: string;
+    productSlug: string;
     variantSku: string;
     productName: string;
     colorName: string;
@@ -29,13 +32,10 @@ export interface ServerOrderSummary {
   appliedCoupon: string | null;
 }
 
-/**
- * Authoritative server-side order pricing for India (INR, GST 5% / 12%).
- * Never trusts client-submitted prices or totals.
- */
-export function computeServerOrderSummary(params: {
+function buildOrderSummary(params: {
   items: CheckoutLineInput[];
-  couponCode?: string | null;
+  products: CatalogProduct[];
+  couponRule?: CouponRule | null;
   buyerState: string;
   sellerState?: string;
 }): ServerOrderSummary {
@@ -43,7 +43,7 @@ export function computeServerOrderSummary(params: {
   const resolvedItems: ServerOrderSummary["items"] = [];
 
   for (const input of params.items) {
-    const product = PRODUCTS.find((p) => p.slug === input.productSlug);
+    const product = params.products.find((p) => p.slug === input.productSlug);
     if (!product) {
       throw new Error(`Product not found: ${input.productSlug}`);
     }
@@ -59,6 +59,8 @@ export function computeServerOrderSummary(params: {
     }
 
     resolvedItems.push({
+      productId: product.id,
+      productSlug: product.slug,
       variantSku: variant.sku,
       productName: product.name,
       colorName: variant.colorName,
@@ -76,18 +78,15 @@ export function computeServerOrderSummary(params: {
   let freeShipCoupon = false;
   let appliedCoupon: string | null = null;
 
-  if (params.couponCode) {
-    const code = params.couponCode.trim().toUpperCase();
-    const rule = COUPONS.find((c) => c.code === code && c.isActive);
-    if (rule && subtotalInr >= rule.minSpendInr) {
-      appliedCoupon = code;
-      if (rule.type === "PERCENTAGE") {
-        discountInr = Math.round((subtotalInr * rule.value) / 100);
-      } else if (rule.type === "FLAT_INR") {
-        discountInr = Math.min(subtotalInr, rule.value);
-      } else if (rule.type === "FREE_SHIPPING") {
-        freeShipCoupon = true;
-      }
+  const rule = params.couponRule;
+  if (rule && rule.isActive && subtotalInr >= rule.minSpendInr) {
+    appliedCoupon = rule.code.toUpperCase();
+    if (rule.type === "PERCENTAGE") {
+      discountInr = Math.round((subtotalInr * rule.value) / 100);
+    } else if (rule.type === "FLAT_INR") {
+      discountInr = Math.min(subtotalInr, rule.value);
+    } else if (rule.type === "FREE_SHIPPING") {
+      freeShipCoupon = true;
     }
   }
 
@@ -122,4 +121,48 @@ export function computeServerOrderSummary(params: {
     grandTotalInr: afterDiscount + shippingInr,
     appliedCoupon,
   };
+}
+
+/**
+ * Synchronous pricing helper using canonical catalog data.
+ */
+export function computeServerOrderSummary(params: {
+  items: CheckoutLineInput[];
+  couponCode?: string | null;
+  buyerState: string;
+  sellerState?: string;
+}): ServerOrderSummary {
+  const code = params.couponCode?.trim().toUpperCase();
+  const rule = code ? COUPONS.find((c) => c.code === code && c.isActive) : null;
+  return buildOrderSummary({
+    items: params.items,
+    products: PRODUCTS,
+    couponRule: rule,
+    buyerState: params.buyerState,
+    sellerState: params.sellerState,
+  });
+}
+
+/**
+ * Authoritative live server-side order pricing using Firestore products & coupons
+ * (via Admin SDK) with graceful fallback to canonical catalog data.
+ */
+export async function computeServerOrderSummaryLive(params: {
+  items: CheckoutLineInput[];
+  couponCode?: string | null;
+  buyerState: string;
+  sellerState?: string;
+}): Promise<ServerOrderSummary> {
+  const [products, couponRule] = await Promise.all([
+    listPublishedProductsServer(),
+    params.couponCode ? getActiveCouponServer(params.couponCode) : Promise.resolve(undefined),
+  ]);
+
+  return buildOrderSummary({
+    items: params.items,
+    products,
+    couponRule: couponRule ?? null,
+    buyerState: params.buyerState,
+    sellerState: params.sellerState,
+  });
 }

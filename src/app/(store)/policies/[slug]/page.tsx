@@ -87,8 +87,8 @@ export default async function PolicyPage({
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 lg:px-8">
-      <div className="border-b border-[#2e2e2e] pb-6">
-        <p className="font-mono text-[11px] font-bold tracking-widest text-[#d6ff00]">
+      <div className="border-b border-[#e5e5e5] pb-6">
+        <p className="font-mono text-[11px] font-bold tracking-widest text-black">
           LEGAL &amp; GOVERNANCE // {doc.updated}
         </p>
         <h1 className="mt-2 font-display text-4xl font-bold sm:text-5xl">
@@ -101,8 +101,8 @@ export default async function PolicyPage({
               href={`/policies/${key}`}
               className={`border px-3 py-1.5 font-mono text-[10px] font-bold uppercase ${
                 key === slug
-                  ? "border-[#d6ff00] bg-[#d6ff00] text-[#101010]"
-                  : "border-[#2e2e2e] bg-[#191919] text-neutral-300"
+                  ? "border-black bg-black text-white"
+                  : "border-[#e5e5e5] bg-[#f5f5f5] text-neutral-700"
               }`}
             >
               {key}
@@ -113,11 +113,11 @@ export default async function PolicyPage({
 
       <div className="mt-8 space-y-5">
         {doc.sections.map((s, i) => (
-          <section key={s.heading} className="border border-[#2e2e2e] bg-[#191919] p-6">
-            <p className="font-mono text-[10px] text-[#d6ff00]">
+          <section key={s.heading} className="border border-[#e5e5e5] bg-[#f5f5f5] p-6">
+            <p className="font-mono text-[10px] text-black">
               0{i + 1} // {s.heading.toUpperCase()}
             </p>
-            <p className="mt-2 text-sm leading-relaxed text-neutral-300">{s.body}</p>
+            <p className="mt-2 text-sm leading-relaxed text-neutral-700">{s.body}</p>
           </section>
         ))}
       </div>
