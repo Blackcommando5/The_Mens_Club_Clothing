@@ -488,8 +488,8 @@ export function AdminMarketingClient({ initialTab = "MARKETING & CMS" }: { initi
                 Pushes all 9 men&apos;s clothing categories, 8 canonical garments with
                 variants, 3 coupons (<span className="font-mono">CLUB15</span>,{" "}
                 <span className="font-mono">FIRST500</span>,{" "}
-                <span className="font-mono">DROP04VIP</span>), banners, journal issues, and
-                sample orders into Cloud Firestore.
+                <span className="font-mono">DROP04VIP</span>), banners, and journal
+                issues into Cloud Firestore.
               </p>
               <button
                 type="button"

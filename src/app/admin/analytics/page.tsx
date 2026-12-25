@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { CATEGORY_REPORT_DATA } from "@/lib/catalog-data";
+import { useEffect, useState } from "react";
+import type { DemoOrder } from "@/lib/catalog-data";
 import { downloadCsv } from "@/lib/export-csv";
+import { listOrdersFs, listReturnsFs } from "@/lib/firebase/firestore-service";
 import { cn, formatInr } from "@/lib/utils";
 import { useToast } from "@/components/ui/ToastProvider";
 import { PeriodComparisonChart } from "@/components/admin/AdminCharts";
@@ -20,9 +21,54 @@ const REPORT_TABS = [
 export default function AdminAnalyticsPage() {
   const { showToast } = useToast();
   const [tab, setTab] = useState<(typeof REPORT_TABS)[number]>("SALES & REVENUE");
+  const [orders, setOrders] = useState<DemoOrder[]>([]);
+  const [returnsCount, setReturnsCount] = useState(0);
 
-  const grossTotal = CATEGORY_REPORT_DATA.reduce((s, r) => s + r.gross, 0);
-  const netTotal = CATEGORY_REPORT_DATA.reduce((s, r) => s + r.net, 0);
+  useEffect(() => {
+    let active = true;
+    void listOrdersFs().then((rows) => {
+      if (active) setOrders(rows);
+    });
+    void listReturnsFs().then((rows) => {
+      if (active) setReturnsCount(rows.length);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const grossTotal = orders.reduce((s, o) => s + (o.subtotalInr || 0), 0);
+  const discountTotal = orders.reduce((s, o) => s + (o.discountInr || 0), 0);
+  const refundTotal = orders
+    .filter((o) => o.status === "REFUNDED" || o.paymentStatus === "REFUNDED")
+    .reduce((s, o) => s + (o.totalInr || 0), 0);
+  const netTotal = Math.max(0, grossTotal - discountTotal - refundTotal);
+  const exchangeRate =
+    orders.length > 0 ? ((returnsCount / orders.length) * 100).toFixed(1) : "0.0";
+
+  const paymentBreakdown = ["UPI", "CARD", "NET_BANKING", "COD"].map((method) => {
+    const group = orders.filter((o) => o.paymentMethod === method);
+    const gross = group.reduce((s, o) => s + (o.subtotalInr || 0), 0);
+    const discounts = group.reduce((s, o) => s + (o.discountInr || 0), 0);
+    const refunds = group
+      .filter((o) => o.status === "REFUNDED" || o.paymentStatus === "REFUNDED")
+      .reduce((s, o) => s + (o.totalInr || 0), 0);
+    return {
+      method,
+      count: group.length,
+      units: group.reduce((s, o) => s + (o.itemCount || 0), 0),
+      gross,
+      discounts,
+      refunds,
+      net: Math.max(0, gross - discounts - refunds),
+    };
+  });
+
+  const comparisonData = orders.slice(0, 6).reverse().map((o) => ({
+    label: `#${o.orderNumber.slice(-4)}`,
+    current: o.totalInr || 0,
+    previous: Math.max(0, (o.totalInr || 0) - (o.discountInr || 0)),
+  }));
 
   return (
     <div className="space-y-6">
@@ -32,26 +78,29 @@ export default function AdminAnalyticsPage() {
         </h1>
         <div className="flex gap-2">
           <span className="border border-[#e5e5e5] bg-[#f5f5f5] px-3 py-2 font-mono text-[11px] text-neutral-700">
-            Last 30 Days vs Previous
+            Live Firestore Data
           </span>
           <button
             type="button"
+            disabled={orders.length === 0}
             onClick={() => {
               downloadCsv(
-                "the-mens-club-analytics-30d.csv",
-                ["Category", "Units Sold", "Gross INR", "Discounts INR", "Refunds INR", "Net INR"],
-                CATEGORY_REPORT_DATA.map((r) => [
-                  r.category,
-                  r.units,
-                  r.gross,
-                  r.discounts,
-                  r.refunds,
-                  r.net,
+                "the-mens-club-analytics-live.csv",
+                ["Order", "Date", "Customer", "Payment", "Status", "Subtotal INR", "Discount INR", "Total INR"],
+                orders.map((o) => [
+                  o.orderNumber,
+                  o.placedDate,
+                  o.customerName,
+                  o.paymentMethod,
+                  o.status,
+                  o.subtotalInr,
+                  o.discountInr,
+                  o.totalInr,
                 ])
               );
               showToast("Analytics CSV exported ✓");
             }}
-            className="bg-black px-4 py-2 font-mono text-[11px] font-bold text-white hover:bg-neutral-800"
+            className="bg-black px-4 py-2 font-mono text-[11px] font-bold text-white hover:bg-neutral-800 disabled:opacity-40"
           >
             EXPORT CSV
           </button>
@@ -78,11 +127,13 @@ export default function AdminAnalyticsPage() {
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5">
-          <p className="font-mono text-[10px] text-neutral-500">GROSS REVENUE (30D)</p>
+          <p className="font-mono text-[10px] text-neutral-500">GROSS REVENUE</p>
           <div className="mt-2 font-display text-3xl font-bold sm:text-4xl">
             {formatInr(grossTotal)}
           </div>
-          <p className="mt-1 font-mono text-[10px] text-black">+18.4% VS PREV PERIOD</p>
+          <p className="mt-1 font-mono text-[10px] text-neutral-500">
+            {orders.length} TOTAL ORDERS
+          </p>
         </div>
         <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5">
           <p className="font-mono text-[10px] text-neutral-500">NET REVENUE</p>
@@ -94,14 +145,22 @@ export default function AdminAnalyticsPage() {
           </p>
         </div>
         <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5">
-          <p className="font-mono text-[10px] text-neutral-500">CONVERSION RATE</p>
-          <div className="mt-2 font-display text-3xl font-bold sm:text-4xl">3.84%</div>
-          <p className="mt-1 font-mono text-[10px] text-black">+0.41% MOBILE UPI</p>
+          <p className="font-mono text-[10px] text-neutral-500">DISCOUNTS USED</p>
+          <div className="mt-2 font-display text-3xl font-bold sm:text-4xl">
+            {formatInr(discountTotal)}
+          </div>
+          <p className="mt-1 font-mono text-[10px] text-neutral-500">
+            PROMO SAVINGS
+          </p>
         </div>
         <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5">
-          <p className="font-mono text-[10px] text-neutral-500">SIZE EXCHANGE RATE</p>
-          <div className="mt-2 font-display text-3xl font-bold sm:text-4xl">2.10%</div>
-          <p className="mt-1 font-mono text-[10px] text-black">-0.30% VS BENCHMARK</p>
+          <p className="font-mono text-[10px] text-neutral-500">EXCHANGE / RETURN RATE</p>
+          <div className="mt-2 font-display text-3xl font-bold sm:text-4xl">
+            {exchangeRate}%
+          </div>
+          <p className="mt-1 font-mono text-[10px] text-neutral-500">
+            {returnsCount} REQUESTS
+          </p>
         </div>
       </div>
 
@@ -109,32 +168,37 @@ export default function AdminAnalyticsPage() {
         <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5 xl:col-span-8">
           <div className="mb-4 flex flex-wrap justify-between gap-2">
             <h2 className="font-display text-2xl font-bold">
-              REVENUE VS PREVIOUS PERIOD
+              RECENT ORDER TREND
             </h2>
             <span className="font-mono text-[10px] text-black">
-              CURRENT (BLACK) // PRIOR (GRAY)
+              ORDER TOTAL (BLACK) // NET (GRAY)
             </span>
           </div>
-          <PeriodComparisonChart />
+          <PeriodComparisonChart data={comparisonData} />
         </div>
 
         <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-5 xl:col-span-4">
-          <h2 className="font-display text-2xl font-bold">SALES BY CATEGORY</h2>
+          <h2 className="font-display text-2xl font-bold">SALES BY PAYMENT</h2>
           <div className="mt-5 space-y-4">
-            {CATEGORY_REPORT_DATA.map((row) => {
-              const pct = Math.round((row.gross / grossTotal) * 100);
-              return (
-                <div key={row.category}>
-                  <div className="mb-1 flex justify-between font-mono text-xs">
-                    <span className="text-neutral-700">{row.category}</span>
-                    <span className="font-bold text-black">{pct}%</span>
+            {orders.length === 0 ? (
+              <p className="font-mono text-xs text-neutral-500">No live orders yet.</p>
+            ) : (
+              paymentBreakdown.map((row) => {
+                const pct =
+                  grossTotal > 0 ? Math.round((row.gross / grossTotal) * 100) : 0;
+                return (
+                  <div key={row.method}>
+                    <div className="mb-1 flex justify-between font-mono text-xs">
+                      <span className="text-neutral-700">{row.method}</span>
+                      <span className="font-bold text-black">{pct}%</span>
+                    </div>
+                    <div className="h-2 bg-white">
+                      <div className="h-full bg-black" style={{ width: `${pct}%` }} />
+                    </div>
                   </div>
-                  <div className="h-2 bg-white">
-                    <div className="h-full bg-black" style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </div>
       </div>
@@ -143,8 +207,9 @@ export default function AdminAnalyticsPage() {
         <table className="w-full min-w-[680px] text-left font-mono text-xs">
           <thead>
             <tr className="border-b border-[#e5e5e5] bg-[#fafafa] text-[10px] text-neutral-500">
-              <th className="px-4 py-3">CATEGORY</th>
-              <th className="px-4 py-3">UNITS SOLD</th>
+              <th className="px-4 py-3">PAYMENT METHOD</th>
+              <th className="px-4 py-3">ORDERS</th>
+              <th className="px-4 py-3">UNITS</th>
               <th className="px-4 py-3">GROSS SALES</th>
               <th className="px-4 py-3">DISCOUNTS</th>
               <th className="px-4 py-3">REFUNDS</th>
@@ -152,11 +217,12 @@ export default function AdminAnalyticsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#e5e5e5]">
-            {CATEGORY_REPORT_DATA.map((row) => (
-              <tr key={row.category}>
+            {paymentBreakdown.map((row) => (
+              <tr key={row.method}>
                 <td className="px-4 py-3.5 font-sans font-semibold text-black">
-                  {row.category}
+                  {row.method}
                 </td>
+                <td className="px-4 py-3.5">{row.count}</td>
                 <td className="px-4 py-3.5">{row.units}</td>
                 <td className="px-4 py-3.5">{formatInr(row.gross)}</td>
                 <td className="px-4 py-3.5 text-neutral-500">

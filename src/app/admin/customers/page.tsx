@@ -11,14 +11,9 @@ import {
   type CustomerDirectoryRecord,
 } from "@/lib/firebase/firestore-service";
 
-const FALLBACK_CUSTOMERS: CustomerDirectoryRecord[] = [
-  { uid: "c1", name: "Rohan Mehta", email: "rohan.mehta@example.in", phone: "+91 98201 44120", city: "Mumbai, Maharashtra", tier: "BLACK_TIER", ordersCount: 7, ltvInr: 28490, clubPoints: 2450, lastOrder: "19 Dec 2026" },
-  { uid: "c2", name: "Arjun Nair", email: "arjun.nair@example.in", phone: "+91 99001 77231", city: "Bengaluru, Karnataka", tier: "SILVER", ordersCount: 4, ltvInr: 16290, clubPoints: 1120, lastOrder: "18 Dec 2026" },
-];
-
 export default function AdminCustomersPage() {
   const { showToast } = useToast();
-  const [customers, setCustomers] = useState<CustomerDirectoryRecord[]>(FALLBACK_CUSTOMERS);
+  const [customers, setCustomers] = useState<CustomerDirectoryRecord[]>([]);
   const [query, setQuery] = useState("");
   const [tier, setTier] = useState("ALL");
   const [active, setActive] = useState<CustomerDirectoryRecord | null>(null);
@@ -28,7 +23,7 @@ export default function AdminCustomersPage() {
   useEffect(() => {
     let mounted = true;
     void listCustomersFs().then((rows) => {
-      if (mounted && rows.length > 0) setCustomers(rows);
+      if (mounted) setCustomers(rows);
     });
     return () => {
       mounted = false;
@@ -119,7 +114,17 @@ export default function AdminCustomersPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#e5e5e5]">
-            {filtered.map((c) => (
+            {filtered.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={6}
+                  className="px-4 py-12 text-center font-mono text-xs text-neutral-500"
+                >
+                  No customers found yet. Registered accounts appear here automatically.
+                </td>
+              </tr>
+            ) : (
+              filtered.map((c) => (
               <tr
                 key={c.uid}
                 onClick={() => {
@@ -151,7 +156,8 @@ export default function AdminCustomersPage() {
                   {formatInr(c.ltvInr)}
                 </td>
               </tr>
-            ))}
+              ))
+            )}
           </tbody>
         </table>
       </div>

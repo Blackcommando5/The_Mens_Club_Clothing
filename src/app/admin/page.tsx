@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bell } from "lucide-react";
 import {
-  DEMO_ORDERS,
   PRODUCTS,
   type CatalogProduct,
   type DemoOrder,
@@ -20,21 +19,21 @@ import { formatInr } from "@/lib/utils";
 import { RevenueVelocityChart } from "@/components/admin/AdminCharts";
 
 export default function AdminOverviewPage() {
-  const [orders, setOrders] = useState<DemoOrder[]>(DEMO_ORDERS);
+  const [orders, setOrders] = useState<DemoOrder[]>([]);
   const [products, setProducts] = useState<CatalogProduct[]>(PRODUCTS);
-  const [customerCount, setCustomerCount] = useState<number>(2);
+  const [customerCount, setCustomerCount] = useState<number>(0);
   const [returnsCount, setReturnsCount] = useState<number>(0);
 
   useEffect(() => {
     let active = true;
     void listOrdersFs().then((rows) => {
-      if (active && rows.length > 0) setOrders(rows);
+      if (active) setOrders(rows);
     });
     void listProductsFs(true).then((rows) => {
       if (active && rows.length > 0) setProducts(rows);
     });
     void listCustomersFs().then((rows) => {
-      if (active && rows.length > 0) setCustomerCount(rows.length);
+      if (active) setCustomerCount(rows.length);
     });
     void listReturnsFs().then((rows) => {
       if (active) setReturnsCount(rows.filter((r) => r.status === "REQUESTED").length);
@@ -131,7 +130,12 @@ export default function AdminOverviewPage() {
               TOTAL: {formatInr(totalRevenue)}
             </span>
           </div>
-          <RevenueVelocityChart />
+          <RevenueVelocityChart
+            data={orders.slice(0, 7).reverse().map((o) => ({
+              day: `#${o.orderNumber.slice(-4)}`,
+              revenue: o.totalInr || 0,
+            }))}
+          />
         </div>
 
         <div className="flex flex-col justify-between border border-[#e5e5e5] bg-[#f5f5f5] p-5 xl:col-span-4">
@@ -199,34 +203,40 @@ export default function AdminOverviewPage() {
               ALL ORDERS →
             </Link>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full font-mono text-xs">
-              <thead>
-                <tr className="border-b border-[#e5e5e5] text-left text-[10px] text-neutral-500">
-                  <th className="pb-2.5">ORDER</th>
-                  <th className="pb-2.5">CUSTOMER</th>
-                  <th className="pb-2.5">STATUS</th>
-                  <th className="pb-2.5 text-right">TOTAL</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#e5e5e5]">
-                {orders.slice(0, 4).map((o) => (
-                  <tr key={o.orderNumber}>
-                    <td className="py-3 font-bold text-black">
-                      <Link href={`/admin/orders/${o.orderNumber}`}>#{o.orderNumber}</Link>
-                    </td>
-                    <td className="py-3 font-sans text-neutral-800">{o.customerName}</td>
-                    <td className="py-3">
-                      <span className="border border-[#e5e5e5] bg-white px-2 py-0.5 text-[10px] font-bold">
-                        {o.status}
-                      </span>
-                    </td>
-                    <td className="py-3 text-right font-bold">{formatInr(o.totalInr)}</td>
+          {orders.length === 0 ? (
+            <div className="border border-dashed border-[#bdbdbd] bg-white p-10 text-center font-mono text-xs text-neutral-500">
+              No orders placed yet.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full font-mono text-xs">
+                <thead>
+                  <tr className="border-b border-[#e5e5e5] text-left text-[10px] text-neutral-500">
+                    <th className="pb-2.5">ORDER</th>
+                    <th className="pb-2.5">CUSTOMER</th>
+                    <th className="pb-2.5">STATUS</th>
+                    <th className="pb-2.5 text-right">TOTAL</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-[#e5e5e5]">
+                  {orders.slice(0, 4).map((o) => (
+                    <tr key={o.orderNumber}>
+                      <td className="py-3 font-bold text-black">
+                        <Link href={`/admin/orders/${o.orderNumber}`}>#{o.orderNumber}</Link>
+                      </td>
+                      <td className="py-3 font-sans text-neutral-800">{o.customerName}</td>
+                      <td className="py-3">
+                        <span className="border border-[#e5e5e5] bg-white px-2 py-0.5 text-[10px] font-bold">
+                          {o.status}
+                        </span>
+                      </td>
+                      <td className="py-3 text-right font-bold">{formatInr(o.totalInr)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
     </div>

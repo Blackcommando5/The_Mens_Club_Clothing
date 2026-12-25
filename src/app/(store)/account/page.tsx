@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Plus, Upload, X } from "lucide-react";
-import { DEMO_ORDERS, type DemoOrder } from "@/lib/catalog-data";
+import type { DemoOrder } from "@/lib/catalog-data";
 import { cn, formatInr, INDIAN_STATES } from "@/lib/utils";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -40,7 +40,7 @@ export default function AccountPage() {
   }, [loading, user, router]);
   const [addrModalOpen, setAddrModalOpen] = useState(false);
   const [exchangeModalOpen, setExchangeModalOpen] = useState(false);
-  const [exchangeOrder, setExchangeOrder] = useState("TMC-9046");
+  const [exchangeOrder, setExchangeOrder] = useState("");
   const [exchangeSize, setExchangeSize] = useState("M");
   const [exchangeReason, setExchangeReason] = useState("Too large / boxy");
   const [proofUrl, setProofUrl] = useState<string | null>(null);
@@ -65,7 +65,10 @@ export default function AccountPage() {
       if (active) setAddresses(rows);
     });
     void listUserOrdersFs(profile?.email || user.email).then((rows) => {
-      if (active) setMyOrders(rows);
+      if (active) {
+        setMyOrders(rows);
+        if (rows.length > 0) setExchangeOrder(rows[0].orderNumber);
+      }
     });
     void listUserReturnsFs(user.uid).then((rows) => {
       if (active) setMyReturns(rows);
@@ -75,7 +78,7 @@ export default function AccountPage() {
     };
   }, [user, profile?.email]);
 
-  const activeOrder = myOrders[0] ?? DEMO_ORDERS[0];
+  const activeOrder = myOrders[0] ?? null;
 
   async function handleSaveAddress(e: React.FormEvent) {
     e.preventDefault();
@@ -192,69 +195,93 @@ export default function AccountPage() {
 
           {(tab === "OVERVIEW & PROFILE" || tab === "ORDERS & TRACKING") && (
             <>
-              <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="font-mono text-xs font-bold text-black">
-                      ORDER #{activeOrder.orderNumber}
-                    </p>
-                    <h2 className="mt-1 font-display text-3xl font-bold">
-                      IN TRANSIT — {activeOrder.courier?.toUpperCase()}
-                    </h2>
-                  </div>
-                  <span className="border border-black/60 bg-white px-3 py-1.5 font-mono text-[11px] text-black">
-                    AWB: {activeOrder.awb}
-                  </span>
-                </div>
-                <div className="mt-6 grid grid-cols-4 gap-2">
-                  {["PLACED", "PACKED", "SHIPPED", "DELIVERED"].map((stepLabel, idx) => (
-                    <div key={stepLabel}>
-                      <div
-                        className={cn(
-                          "h-1.5 w-full",
-                          idx <= 2 ? "bg-black" : "bg-[#e5e5e5]"
-                        )}
-                      />
-                      <div
-                        className={cn(
-                          "mt-2 font-mono text-[10px] font-bold sm:text-xs",
-                          idx <= 2 ? "text-black" : "text-neutral-500"
-                        )}
-                      >
-                        {stepLabel}
-                      </div>
+              {activeOrder && (
+                <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-mono text-xs font-bold text-black">
+                        ORDER #{activeOrder.orderNumber}
+                      </p>
+                      <h2 className="mt-1 font-display text-3xl font-bold">
+                        {activeOrder.status}
+                        {activeOrder.courier ? ` — ${activeOrder.courier.toUpperCase()}` : ""}
+                      </h2>
                     </div>
-                  ))}
+                    {activeOrder.awb && (
+                      <span className="border border-black/60 bg-white px-3 py-1.5 font-mono text-[11px] text-black">
+                        AWB: {activeOrder.awb}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-6 grid grid-cols-4 gap-2">
+                    {["PLACED", "PACKED", "SHIPPED", "DELIVERED"].map((stepLabel, idx) => {
+                      const activeStep =
+                        activeOrder.status === "DELIVERED"
+                          ? 3
+                          : activeOrder.status === "SHIPPED"
+                            ? 2
+                            : activeOrder.status === "PACKED"
+                              ? 1
+                              : 0;
+                      return (
+                        <div key={stepLabel}>
+                          <div
+                            className={cn(
+                              "h-1.5 w-full",
+                              idx <= activeStep ? "bg-black" : "bg-[#e5e5e5]"
+                            )}
+                          />
+                          <div
+                            className={cn(
+                              "mt-2 font-mono text-[10px] font-bold sm:text-xs",
+                              idx <= activeStep ? "text-black" : "text-neutral-500"
+                            )}
+                          >
+                            {stepLabel}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-6">
                 <h2 className="font-display text-2xl font-bold">RECENT ORDERS</h2>
-                <div className="mt-4 divide-y divide-[#e5e5e5]">
-                  {DEMO_ORDERS.slice(0, 3).map((ord) => (
-                    <div
-                      key={ord.orderNumber}
-                      className="flex flex-wrap items-center justify-between gap-3 py-4"
-                    >
-                      <div>
-                        <div className="font-mono text-xs font-bold text-black">
-                          #{ord.orderNumber} // {ord.itemsSummary}
+                {myOrders.length === 0 ? (
+                  <div className="mt-4 border border-dashed border-[#bdbdbd] bg-white p-8 text-center font-mono text-xs text-neutral-500">
+                    You haven&apos;t placed any orders yet.{" "}
+                    <Link href="/shop" className="font-bold text-black underline">
+                      Browse latest drops →
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="mt-4 divide-y divide-[#e5e5e5]">
+                    {myOrders.map((ord) => (
+                      <div
+                        key={ord.orderNumber}
+                        className="flex flex-wrap items-center justify-between gap-3 py-4"
+                      >
+                        <div>
+                          <div className="font-mono text-xs font-bold text-black">
+                            #{ord.orderNumber} // {ord.itemsSummary}
+                          </div>
+                          <div className="mt-1 font-mono text-[11px] text-neutral-500">
+                            {ord.placedDate} • {ord.paymentMethod} • {ord.cityState}
+                          </div>
                         </div>
-                        <div className="mt-1 font-mono text-[11px] text-neutral-500">
-                          {ord.placedDate} • {ord.paymentMethod} • {ord.cityState}
+                        <div className="flex items-center gap-3">
+                          <span className="font-mono text-sm font-bold">
+                            {formatInr(ord.totalInr)}
+                          </span>
+                          <span className="border border-black/50 bg-white px-2.5 py-1 font-mono text-[10px] font-bold text-black">
+                            {ord.status}
+                          </span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono text-sm font-bold">
-                          {formatInr(ord.totalInr)}
-                        </span>
-                        <span className="border border-black/50 bg-white px-2.5 py-1 font-mono text-[10px] font-bold text-black">
-                          {ord.status}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </>
           )}
@@ -324,33 +351,15 @@ export default function AccountPage() {
           {tab === "CLUB POINTS" && (
             <div className="border border-[#e5e5e5] bg-[#f5f5f5] p-6">
               <h2 className="font-display text-2xl font-bold">
-                CLUB POINTS LEDGER // 2,450 PTS
+                CLUB POINTS LEDGER // {profile?.clubPoints ?? 0} PTS
               </h2>
               <p className="mt-1 text-xs text-neutral-500">
                 Earn 10 pts per ₹100 spent. Redeem 500 pts = ₹250 off at checkout.
               </p>
-              <div className="mt-5 divide-y divide-[#e5e5e5] font-mono text-xs">
-                {[
-                  { label: "Order #TMC-9048 (Drop 04)", date: "19 Dec 2026", pts: "+467" },
-                  { label: "Order #TMC-9046 (Monolith Overshirt)", date: "14 Dec 2026", pts: "+430" },
-                  { label: "Redeemed on #TMC-8991", date: "02 Dec 2026", pts: "-500" },
-                  { label: "Black Tier Welcome Bonus", date: "12 Nov 2026", pts: "+1,000" },
-                ].map((row) => (
-                  <div key={row.label} className="flex items-center justify-between py-3.5">
-                    <div>
-                      <div className="text-black">{row.label}</div>
-                      <div className="text-[10px] text-neutral-500">{row.date}</div>
-                    </div>
-                    <span
-                      className={cn(
-                        "font-bold",
-                        row.pts.startsWith("+") ? "text-black" : "text-black"
-                      )}
-                    >
-                      {row.pts}
-                    </span>
-                  </div>
-                ))}
+              <div className="mt-5 border border-dashed border-[#bdbdbd] bg-white p-8 text-center font-mono text-xs text-neutral-500">
+                Your live Club Points balance is{" "}
+                <span className="font-bold text-black">{profile?.clubPoints ?? 0} PTS</span>.
+                Points earned from completed orders will reflect here automatically.
               </div>
             </div>
           )}
@@ -449,17 +458,15 @@ export default function AccountPage() {
                 e.preventDefault();
                 setExchangeSubmitting(true);
                 try {
+                  const chosen = myOrders.find((o) => o.orderNumber === exchangeOrder);
                   const reqId = await createReturnRequestFs({
-                    orderNo: exchangeOrder,
+                    orderNo: exchangeOrder || "ORDER",
                     userId: user.uid,
                     customer: profile?.name || user.email || "Member",
-                    garment:
-                      exchangeOrder === "TMC-9046"
-                        ? "Monolith Heavy Wool Overshirt (L)"
-                        : "Obsidian 420GSM Box Tee (L)",
+                    garment: chosen?.itemsSummary || "Garment exchange request",
                     type: "SIZE_EXCHANGE",
-                    detail: `L → ${exchangeSize} (${exchangeReason})${proofUrl ? " [Photo attached]" : ""}`,
-                    amountInr: exchangeOrder === "TMC-9046" ? 4299 : 1999,
+                    detail: `Replacement size ${exchangeSize} (${exchangeReason})${proofUrl ? " [Photo attached]" : ""}`,
+                    amountInr: chosen?.totalInr ?? 0,
                   });
                   setExchangeModalOpen(false);
                   setProofUrl(null);
@@ -477,14 +484,27 @@ export default function AccountPage() {
             >
               <div>
                 <label className="font-mono text-[10px] text-neutral-500">ORDER</label>
-                <select
-                  value={exchangeOrder}
-                  onChange={(e) => setExchangeOrder(e.target.value)}
-                  className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3 py-2 font-mono text-xs"
-                >
-                  <option value="TMC-9046">#TMC-9046 — Monolith Heavy Wool Overshirt (L)</option>
-                  <option value="TMC-9048">#TMC-9048 — Obsidian 420GSM Box Tee (L)</option>
-                </select>
+                {myOrders.length > 0 ? (
+                  <select
+                    value={exchangeOrder}
+                    onChange={(e) => setExchangeOrder(e.target.value)}
+                    className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3 py-2 font-mono text-xs"
+                  >
+                    {myOrders.map((o) => (
+                      <option key={o.orderNumber} value={o.orderNumber}>
+                        #{o.orderNumber} — {o.itemsSummary}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    required
+                    value={exchangeOrder}
+                    onChange={(e) => setExchangeOrder(e.target.value)}
+                    placeholder="Enter order number"
+                    className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3 py-2 font-mono text-xs"
+                  />
+                )}
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>

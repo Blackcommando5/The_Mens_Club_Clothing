@@ -16,20 +16,14 @@ interface ReturnItem {
   status: "REQUESTED" | "APPROVED" | "PICKUP_SCHEDULED" | "COMPLETED" | "REJECTED";
 }
 
-const INITIAL_RETURNS: ReturnItem[] = [
-  { id: "EXC-304", orderNo: "TMC-9046", customer: "Kabir Verma", garment: "Monolith Heavy Wool Overshirt (L)", type: "SIZE_EXCHANGE", detail: "L → M (Too boxy)", amountInr: 4299, status: "REQUESTED" },
-  { id: "RET-219", orderNo: "TMC-9045", customer: "Tariq Ali", garment: "Distressed Wide Baggy Denim (32)", type: "RETURN_REFUND", detail: "Length longer than expected", amountInr: 3899, status: "PICKUP_SCHEDULED" },
-  { id: "EXC-301", orderNo: "TMC-9039", customer: "Arjun Nair", garment: "Obsidian 420GSM Box Tee (M)", type: "SIZE_EXCHANGE", detail: "M → L (Wants looser drape)", amountInr: 1999, status: "APPROVED" },
-];
-
 export default function AdminReturnsPage() {
   const { showToast } = useToast();
-  const [rows, setRows] = useState(INITIAL_RETURNS);
+  const [rows, setRows] = useState<ReturnItem[]>([]);
 
   useEffect(() => {
     let active = true;
     void listReturnsFs().then((items) => {
-      if (active && items.length > 0) setRows(items);
+      if (active) setRows(items);
     });
     return () => {
       active = false;
@@ -58,7 +52,12 @@ export default function AdminReturnsPage() {
       </div>
 
       <div className="space-y-3">
-        {rows.map((r) => (
+        {rows.length === 0 ? (
+          <div className="border border-dashed border-[#bdbdbd] bg-[#f5f5f5] p-12 text-center font-mono text-xs text-neutral-500">
+            No size exchange or return requests yet.
+          </div>
+        ) : (
+          rows.map((r) => (
           <div
             key={r.id}
             className="flex flex-col gap-4 border border-[#e5e5e5] bg-[#f5f5f5] p-5 lg:flex-row lg:items-center lg:justify-between"
@@ -128,7 +127,8 @@ export default function AdminReturnsPage() {
               )}
             </div>
           </div>
-        ))}
+          ))
+        )}
       </div>
     </div>
   );

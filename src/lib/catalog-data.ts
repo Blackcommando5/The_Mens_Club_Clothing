@@ -415,111 +415,7 @@ export interface DemoOrder {
   placedDate: string;
 }
 
-export const DEMO_ORDERS: DemoOrder[] = [
-  {
-    orderNumber: "TMC-9048",
-    customerName: "Rohan Mehta",
-    customerEmail: "rohan.mehta@example.in",
-    cityState: "Mumbai, Maharashtra",
-    pinCode: "400050",
-    phone: "+91 98201 44120",
-    itemsSummary: "Obsidian 420GSM Box Tee (L), Stealth 8-Pocket Cargo (32)",
-    itemCount: 2,
-    subtotalInr: 5498,
-    discountInr: 825,
-    shippingInr: 0,
-    gstInr: 501,
-    totalInr: 4673,
-    paymentMethod: "UPI",
-    paymentStatus: "PAID",
-    status: "SHIPPED",
-    courier: "Delhivery Express",
-    awb: "DLV-9940-8821-IN",
-    placedDate: "19 Dec 2026",
-  },
-  {
-    orderNumber: "TMC-9047",
-    customerName: "Arjun Nair",
-    customerEmail: "arjun.nair@example.in",
-    cityState: "Bengaluru, Karnataka",
-    pinCode: "560038",
-    phone: "+91 99001 77231",
-    itemsSummary: "Apex Cropped Nylon Bomber (M)",
-    itemCount: 1,
-    subtotalInr: 5499,
-    discountInr: 0,
-    shippingInr: 0,
-    gstInr: 589,
-    totalInr: 5499,
-    paymentMethod: "CARD",
-    paymentStatus: "PAID",
-    status: "PACKED",
-    courier: "Blue Dart Air",
-    awb: "BLD-4410-2091-IN",
-    placedDate: "18 Dec 2026",
-  },
-  {
-    orderNumber: "TMC-9046",
-    customerName: "Kabir Verma",
-    customerEmail: "kabir.verma@example.in",
-    cityState: "New Delhi, Delhi",
-    pinCode: "110024",
-    phone: "+91 98110 33098",
-    itemsSummary: "Monolith Heavy Wool Overshirt (L)",
-    itemCount: 1,
-    subtotalInr: 4299,
-    discountInr: 0,
-    shippingInr: 0,
-    gstInr: 461,
-    totalInr: 4299,
-    paymentMethod: "UPI",
-    paymentStatus: "PAID",
-    status: "DELIVERED",
-    courier: "Shiprocket Surface",
-    awb: "SRP-7712-9012-IN",
-    placedDate: "14 Dec 2026",
-  },
-  {
-    orderNumber: "TMC-9045",
-    customerName: "Tariq Ali",
-    customerEmail: "tariq.ali@example.in",
-    cityState: "Hyderabad, Telangana",
-    pinCode: "500034",
-    phone: "+91 97012 88219",
-    itemsSummary: "Distressed Wide Baggy Denim (32)",
-    itemCount: 1,
-    subtotalInr: 3899,
-    discountInr: 0,
-    shippingInr: 0,
-    gstInr: 418,
-    totalInr: 3899,
-    paymentMethod: "COD",
-    paymentStatus: "PENDING",
-    status: "RETURNED",
-    courier: "Delhivery Surface",
-    awb: "DLV-5501-4432-IN",
-    placedDate: "10 Dec 2026",
-  },
-  {
-    orderNumber: "TMC-9044",
-    customerName: "Siddharth Rao",
-    customerEmail: "sid.rao@example.in",
-    cityState: "Pune, Maharashtra",
-    pinCode: "411001",
-    phone: "+91 98902 11904",
-    itemsSummary: "Core Essential Regular Tee × 2 (M)",
-    itemCount: 2,
-    subtotalInr: 1798,
-    discountInr: 0,
-    shippingInr: 149,
-    gstInr: 86,
-    totalInr: 1947,
-    paymentMethod: "NET_BANKING",
-    paymentStatus: "PAID",
-    status: "NEW",
-    placedDate: "20 Dec 2026",
-  },
-];
+export const DEMO_ORDERS: DemoOrder[] = [];
 
 export const JOURNAL_POSTS = [
   {
@@ -549,19 +445,13 @@ export const JOURNAL_POSTS = [
   },
 ];
 
-export const WEEKLY_REVENUE_DATA = [
-  { day: "MON", revenue: 28400 },
-  { day: "TUE", revenue: 31200 },
-  { day: "WED", revenue: 36800 },
-  { day: "THU", revenue: 44100 },
-  { day: "FRI", revenue: 52600 },
-  { day: "SAT", revenue: 61800 },
-  { day: "SUN", revenue: 78400 },
-];
+export const WEEKLY_REVENUE_DATA: Array<{ day: string; revenue: number }> = [];
 
-export const CATEGORY_REPORT_DATA = [
-  { category: "Oversized T-Shirts", units: 412, gross: 823588, discounts: 49200, refunds: 15992, net: 758396 },
-  { category: "Cargo Pants", units: 214, gross: 748786, discounts: 38400, refunds: 17495, net: 692891 },
-  { category: "Jackets & Bombers", units: 118, gross: 648882, discounts: 29500, refunds: 10998, net: 608384 },
-  { category: "Baggy Jeans", units: 132, gross: 514668, discounts: 24800, refunds: 15596, net: 474272 },
-];
+export const CATEGORY_REPORT_DATA: Array<{
+  category: string;
+  units: number;
+  gross: number;
+  discounts: number;
+  refunds: number;
+  net: number;
+}> = [];

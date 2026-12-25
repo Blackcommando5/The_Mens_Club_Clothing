@@ -12,21 +12,27 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { WEEKLY_REVENUE_DATA } from "@/lib/catalog-data";
 import { formatInr } from "@/lib/utils";
 
-const LINE_DATA = [
-  { label: "W1", current: 540000, previous: 440000 },
-  { label: "W2", current: 660000, previous: 530000 },
-  { label: "W3", current: 710000, previous: 610000 },
-  { label: "W4", current: 825924, previous: 695000 },
-];
+export function RevenueVelocityChart({
+  data,
+}: {
+  data?: Array<{ day: string; revenue: number }>;
+}) {
+  const chartData = data && data.length > 0 ? data : [];
 
-export function RevenueVelocityChart() {
+  if (chartData.length === 0 || chartData.every((d) => d.revenue === 0)) {
+    return (
+      <div className="flex h-[260px] w-full items-center justify-center border border-dashed border-[#bdbdbd] bg-white font-mono text-xs text-neutral-500">
+        No revenue data yet. Live orders will chart here automatically.
+      </div>
+    );
+  }
+
   return (
     <div className="h-[260px] w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={WEEKLY_REVENUE_DATA} margin={{ top: 10, right: 8, left: -16, bottom: 0 }}>
+        <BarChart data={chartData} margin={{ top: 10, right: 8, left: -16, bottom: 0 }}>
           <CartesianGrid stroke="#e5e5e5" strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="day"
@@ -54,10 +60,10 @@ export function RevenueVelocityChart() {
             formatter={(value: number) => [formatInr(value), "Revenue"]}
           />
           <Bar dataKey="revenue">
-            {WEEKLY_REVENUE_DATA.map((entry, idx) => (
+            {chartData.map((entry, idx) => (
               <Cell
                 key={entry.day}
-                fill={idx === WEEKLY_REVENUE_DATA.length - 1 ? "#000000" : "#d4d4d4"}
+                fill={idx === chartData.length - 1 ? "#000000" : "#d4d4d4"}
               />
             ))}
           </Bar>
@@ -67,11 +73,25 @@ export function RevenueVelocityChart() {
   );
 }
 
-export function PeriodComparisonChart() {
+export function PeriodComparisonChart({
+  data,
+}: {
+  data?: Array<{ label: string; current: number; previous: number }>;
+}) {
+  const chartData = data && data.length > 0 ? data : [];
+
+  if (chartData.length === 0 || chartData.every((d) => d.current === 0 && d.previous === 0)) {
+    return (
+      <div className="flex h-[260px] w-full items-center justify-center border border-dashed border-[#bdbdbd] bg-white font-mono text-xs text-neutral-500">
+        No order history yet for period comparison.
+      </div>
+    );
+  }
+
   return (
     <div className="h-[260px] w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={LINE_DATA} margin={{ top: 10, right: 12, left: -10, bottom: 0 }}>
+        <LineChart data={chartData} margin={{ top: 10, right: 12, left: -10, bottom: 0 }}>
           <CartesianGrid stroke="#e5e5e5" strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="label"

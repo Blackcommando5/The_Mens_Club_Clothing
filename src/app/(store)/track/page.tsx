@@ -81,8 +81,7 @@ export default function TrackOrderPage() {
           TRACK YOUR ORDER
         </h1>
         <p className="mt-2 text-sm text-neutral-500">
-          Enter your order number (try sample <span className="font-mono text-black">TMC-9048</span>)
-          and optional 6-digit delivery PIN code.
+          Enter your order number and 6-digit delivery PIN code to view live status.
         </p>
       </div>
 
@@ -94,7 +93,7 @@ export default function TrackOrderPage() {
           required
           value={orderInput}
           onChange={(e) => setOrderInput(e.target.value)}
-          placeholder="Order ID (e.g. TMC-9048)"
+          placeholder="Order ID (e.g. TMC-10001)"
           className="border border-[#bdbdbd] bg-white px-4 py-3 font-mono text-sm uppercase focus:border-black focus:outline-none"
         />
         <input

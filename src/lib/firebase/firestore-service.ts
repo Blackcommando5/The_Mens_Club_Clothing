@@ -19,7 +19,6 @@ import { COLLECTIONS } from "@/lib/firebase/collections";
 import {
   CATEGORIES,
   COUPONS,
-  DEMO_ORDERS,
   JOURNAL_POSTS,
   PRODUCTS,
   type CatalogProduct,
@@ -194,14 +193,6 @@ export async function seedFirestoreCatalog(): Promise<{ counts: Record<string, n
     updatedAt: serverTimestamp(),
   });
 
-  for (const ord of DEMO_ORDERS) {
-    batch.set(doc(db, COLLECTIONS.orders, ord.orderNumber), {
-      ...ord,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  }
-
   await batch.commit();
 
   return {
@@ -210,7 +201,6 @@ export async function seedFirestoreCatalog(): Promise<{ counts: Record<string, n
       products: PRODUCTS.length,
       coupons: COUPONS.length,
       journal: JOURNAL_POSTS.length,
-      orders: DEMO_ORDERS.length,
     },
   };
 }
@@ -404,28 +394,27 @@ export async function createSupportTicketFs(params: {
 
 export async function listOrdersFs(): Promise<DemoOrder[]> {
   const db = getFirestoreDb();
-  if (!db) return DEMO_ORDERS;
+  if (!db) return [];
   try {
     const snap = await getDocs(
       query(collection(db, COLLECTIONS.orders), orderBy("orderNumber", "desc"))
     );
-    if (snap.empty) return DEMO_ORDERS;
     return snap.docs.map((d) => d.data() as DemoOrder);
   } catch {
-    return DEMO_ORDERS;
+    return [];
   }
 }
 
 export async function getOrderByNoFs(orderNumber: string): Promise<DemoOrder | undefined> {
   const db = getFirestoreDb();
-  if (!db) return DEMO_ORDERS.find((o) => o.orderNumber === orderNumber);
+  if (!db) return undefined;
   try {
     const snap = await getDoc(doc(db, COLLECTIONS.orders, orderNumber));
     if (snap.exists()) return snap.data() as DemoOrder;
   } catch {
-    // fallback below
+    return undefined;
   }
-  return DEMO_ORDERS.find((o) => o.orderNumber === orderNumber);
+  return undefined;
 }
 
 export async function createOrderFs(order: DemoOrder & { userId?: string }): Promise<void> {

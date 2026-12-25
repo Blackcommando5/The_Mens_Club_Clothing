@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { DEMO_ORDERS } from "@/lib/catalog-data";
 import { COLLECTIONS } from "@/lib/firebase/collections";
 import { getAdminDb } from "@/lib/server/firebase-admin";
 
@@ -50,43 +49,33 @@ export async function POST(req: Request) {
     const pinCode = (parsed.data.pinCode ?? "").trim();
 
     const adminDb = await getAdminDb();
-    if (adminDb) {
-      const snap = await adminDb.collection(COLLECTIONS.orders).doc(orderNumber).get();
-      if (snap.exists) {
-        const data = snap.data() as Record<string, unknown>;
-        const storedPin = String(data.pinCode ?? "").trim();
-        // Protect real customer orders: require matching 6-digit PIN code
-        if (storedPin && !pinCode) {
-          return NextResponse.json(
-            {
-              ok: false,
-              error: "Enter the 6-digit delivery PIN code to verify this order.",
-            },
-            { status: 400 }
-          );
-        }
-        if (storedPin && storedPin !== pinCode) {
-          return NextResponse.json(
-            { ok: false, error: "PIN code does not match this order." },
-            { status: 403 }
-          );
-        }
-        return NextResponse.json({
-          ok: true,
-          order: toSafeResult(data, snap.id),
-        });
-      }
+    if (!adminDb) {
+      return NextResponse.json(
+        { ok: false, error: "Order tracking service is currently unavailable." },
+        { status: 503 }
+      );
     }
 
-    // Graceful fallback to sample demo orders (e.g. TMC-9048)
-    const demo = DEMO_ORDERS.find((o) => o.orderNumber === orderNumber);
-    if (!demo) {
+    const snap = await adminDb.collection(COLLECTIONS.orders).doc(orderNumber).get();
+    if (!snap.exists) {
       return NextResponse.json(
         { ok: false, error: `No order found matching #${orderNumber}.` },
         { status: 404 }
       );
     }
-    if (pinCode && demo.pinCode && demo.pinCode !== pinCode) {
+
+    const data = snap.data() as Record<string, unknown>;
+    const storedPin = String(data.pinCode ?? "").trim();
+    if (storedPin && !pinCode) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "Enter the 6-digit delivery PIN code to verify this order.",
+        },
+        { status: 400 }
+      );
+    }
+    if (storedPin && storedPin !== pinCode) {
       return NextResponse.json(
         { ok: false, error: "PIN code does not match this order." },
         { status: 403 }
@@ -95,7 +84,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       ok: true,
-      order: toSafeResult(demo as unknown as Record<string, unknown>, demo.orderNumber),
+      order: toSafeResult(data, snap.id),
     });
   } catch {
     return NextResponse.json(

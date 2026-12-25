@@ -6,12 +6,6 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/ToastProvider";
 import { listReviewsFs, updateReviewStatusFs } from "@/lib/firebase/firestore-service";
 
-const INITIAL_REVIEWS = [
-  { id: "rev-1", product: "Obsidian 420GSM Box Tee", customer: "Rohan M.", rating: 5, fit: "TRUE_TO_SIZE", body: "Heavyweight drape feels insane. Collar doesn't sag.", status: "PENDING" as const },
-  { id: "rev-2", product: "Stealth 8-Pocket Ripstop Cargo", customer: "Vikram S.", rating: 5, fit: "TRUE_TO_SIZE", body: "Articulated knees + pockets actually hold weight without sagging.", status: "APPROVED" as const },
-  { id: "rev-3", product: "Distressed Wide Baggy Denim", customer: "Dev K.", rating: 4, fit: "RUNS_LARGE", body: "Great wash, size down 1 waist if you want less stack.", status: "PENDING" as const },
-];
-
 export default function AdminReviewsPage() {
   const { showToast } = useToast();
   const [reviews, setReviews] = useState<
@@ -24,12 +18,12 @@ export default function AdminReviewsPage() {
       body: string;
       status: "PENDING" | "APPROVED" | "HIDDEN";
     }>
-  >(INITIAL_REVIEWS);
+  >([]);
 
   useEffect(() => {
     let active = true;
     void listReviewsFs().then((rows) => {
-      if (active && rows.length > 0) {
+      if (active) {
         setReviews(
           rows.map((r) => ({
             id: r.id,
@@ -70,7 +64,12 @@ export default function AdminReviewsPage() {
       </div>
 
       <div className="space-y-3">
-        {reviews.map((r) => (
+        {reviews.length === 0 ? (
+          <div className="border border-dashed border-[#bdbdbd] bg-[#f5f5f5] p-12 text-center font-mono text-xs text-neutral-500">
+            No customer reviews submitted yet.
+          </div>
+        ) : (
+          reviews.map((r) => (
           <div
             key={r.id}
             className="flex flex-col gap-4 border border-[#e5e5e5] bg-[#f5f5f5] p-5 lg:flex-row lg:items-center lg:justify-between"
@@ -119,7 +118,8 @@ export default function AdminReviewsPage() {
               </button>
             </div>
           </div>
-        ))}
+          ))
+        )}
       </div>
     </div>
   );

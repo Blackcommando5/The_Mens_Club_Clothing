@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { DEMO_ORDERS, type DemoOrder } from "@/lib/catalog-data";
+import type { DemoOrder } from "@/lib/catalog-data";
 import { getOrderByNoFs } from "@/lib/firebase/firestore-service";
 import { formatInr } from "@/lib/utils";
 import { OrderActionsClient } from "@/components/admin/OrderActionsClient";
@@ -12,10 +12,8 @@ import { OrderFulfillmentClient } from "@/components/admin/OrderFulfillmentClien
 export default function AdminOrderDetailPage() {
   const params = useParams<{ orderNo: string }>();
   const orderNo = decodeURIComponent(params?.orderNo ?? "");
-  const [order, setOrder] = useState<(DemoOrder & { internalNotes?: string }) | null>(() =>
-    DEMO_ORDERS.find((o) => o.orderNumber === orderNo) ?? null
-  );
-  const [loading, setLoading] = useState(!order);
+  const [order, setOrder] = useState<(DemoOrder & { internalNotes?: string }) | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!orderNo) return;

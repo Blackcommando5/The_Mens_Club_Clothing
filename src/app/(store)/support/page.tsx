@@ -30,7 +30,7 @@ export default function SupportPage() {
   const [tab, setTab] = useState<"FAQ" | "TICKET">("FAQ");
   const [openIdx, setOpenIdx] = useState<number>(0);
   const [submitted, setSubmitted] = useState(false);
-  const [ticketNo, setTicketNo] = useState("TKT-4082");
+  const [ticketNo, setTicketNo] = useState("");
   const [orderNo, setOrderNo] = useState("");
   const [topic, setTopic] = useState("Size Exchange Request");
   const [message, setMessage] = useState("");
@@ -178,7 +178,7 @@ export default function SupportPage() {
                   <input
                     value={orderNo}
                     onChange={(e) => setOrderNo(e.target.value)}
-                    placeholder="TMC-9048"
+                    placeholder="TMC-10001"
                     className="mt-1.5 w-full border border-[#bdbdbd] bg-white px-3 py-2.5 font-mono text-sm focus:border-black focus:outline-none"
                   />
                 </div>
