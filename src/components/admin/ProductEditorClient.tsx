@@ -58,7 +58,7 @@ export function ProductEditorClient({
         const url = await uploadProductImage(sku, file, (pct) => setUploadingPct(pct));
         setImages((prev) => [...prev, url]);
       }
-      showToast(`Uploaded ${files.length} garment photo${files.length > 1 ? "s" : ""} ✓`);
+      showToast(`Uploaded ${files.length} garment photo${files.length > 1 ? "s" : ""} (optimized WebP) ✓`);
     } catch (err) {
       showToast(
         err instanceof Error ? err.message : "Upload failed (check Firebase Storage)",
@@ -261,7 +261,7 @@ export function ProductEditorClient({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-2xl font-bold">2. GARMENT MEDIA</h2>
               <span className="font-mono text-[10px] text-neutral-500">
-                FIREBASE STORAGE // MAX 8 MB • JPG / PNG / WEBP
+                AUTO WEBP (≤1200PX) • FAST LOAD // MAX 8 MB INPUT
               </span>
             </div>
             <input

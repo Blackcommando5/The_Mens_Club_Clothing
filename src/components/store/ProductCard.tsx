@@ -52,6 +52,8 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
             src={product.images[0]}
             alt={product.name}
             fill
+            loading="lazy"
+            decoding="async"
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
             className="object-cover object-top transition duration-500 group-hover:scale-[1.03]"
           />
