@@ -7,26 +7,29 @@ service firebase.storage {
 
     function isStaff() {
       return isSignedIn() &&
-        firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) &&
         firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role in [
           'SUPER_ADMIN', 'MERCHANDISER', 'WAREHOUSE', 'SUPPORT', 'ANALYST'
         ];
     }
 
-    // Public garment photography (uploads restricted to staff roles)
+    // Public garment photography (uploads & deletes restricted to staff roles)
     match /products/{allPaths=**} {
       allow read: if true;
-      allow write: if isStaff() && request.resource.size < 8 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+      allow create, update: if isStaff() && request.resource.size < 8 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+      allow delete: if isStaff();
     }
 
     match /editorial/{allPaths=**} {
       allow read: if true;
-      allow write: if isStaff() && request.resource.size < 8 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+      allow create, update: if isStaff() && request.resource.size < 8 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+      allow delete: if isStaff();
     }
 
     // Return / exchange proof photos scoped by user ID
     match /returns/{userId}/{fileName} {
-      allow read, write: if isSignedIn() && request.auth.uid == userId && request.resource.size < 5 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+      allow read: if isSignedIn() && (request.auth.uid == userId || isStaff());
+      allow create, update: if isSignedIn() && request.auth.uid == userId && request.resource.size < 5 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+      allow delete: if isSignedIn() && (request.auth.uid == userId || isStaff());
     }
   }
 }
